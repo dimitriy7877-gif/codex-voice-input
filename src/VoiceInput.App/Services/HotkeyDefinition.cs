@@ -1,3 +1,5 @@
+using VoiceInput.Localization;
+
 namespace VoiceInput.App.Services;
 
 public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Display)
@@ -23,7 +25,7 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
 
         if (parts.Length == 0)
         {
-            error = "请输入快捷键，例如 Ctrl+Alt+Space。";
+            error = LocalizationService.Get("HotkeyEmpty");
             return false;
         }
 
@@ -49,7 +51,7 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
                 case "space":
                     if (key is not null)
                     {
-                        error = "快捷键只能包含一个普通按键。";
+                        error = LocalizationService.Get("HotkeyOneKey");
                         return false;
                     }
                     key = 0x20;
@@ -60,7 +62,7 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
                     {
                         if (key is not null)
                         {
-                            error = "快捷键只能包含一个普通按键。";
+                            error = LocalizationService.Get("HotkeyOneKey");
                             return false;
                         }
                         key = char.ToUpperInvariant(part[0]);
@@ -70,7 +72,7 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
                     {
                         if (key is not null)
                         {
-                            error = "快捷键只能包含一个普通按键。";
+                            error = LocalizationService.Get("HotkeyOneKey");
                             return false;
                         }
                         key = (uint)(0x70 + fKey - 1);
@@ -78,7 +80,7 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
                     }
                     else
                     {
-                        error = $"无法识别按键“{part}”。请使用字母、数字、F1-F24 或 Space。";
+                        error = LocalizationService.Format("HotkeyUnsupportedKey", part);
                         return false;
                     }
                     break;
@@ -87,12 +89,12 @@ public sealed record HotkeyDefinition(uint Modifiers, uint VirtualKey, string Di
 
         if (modifiers == 0)
         {
-            error = "快捷键至少需要 Ctrl、Alt、Shift 或 Win 中的一个修饰键。";
+            error = LocalizationService.Get("HotkeyNeedModifier");
             return false;
         }
         if (key is null)
         {
-            error = "快捷键还需要一个普通按键，例如 Ctrl+Alt+Space。";
+            error = LocalizationService.Get("HotkeyNeedKey");
             return false;
         }
 

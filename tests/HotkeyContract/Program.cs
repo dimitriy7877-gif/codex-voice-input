@@ -1,4 +1,7 @@
 using VoiceInput.App.Services;
+using VoiceInput.Localization;
+
+LocalizationService.Apply(LocalizationService.English);
 
 if (HotkeyDefinition.TryParse("Ctrl+Alt", out _, out var modifierOnlyError))
 {
@@ -9,11 +12,11 @@ if (HotkeyDefinition.TryParse("Ctrl+A+B", out _, out var multipleKeyError))
 {
     throw new InvalidOperationException("Multiple ordinary keys must be rejected.");
 }
-if (!multipleKeyError.Contains("一个普通按键", StringComparison.Ordinal))
+if (!multipleKeyError.Contains("one regular key", StringComparison.Ordinal))
 {
     throw new InvalidOperationException($"Unexpected multiple-key error: {multipleKeyError}");
 }
-if (!modifierOnlyError.Contains("普通按键", StringComparison.Ordinal))
+if (!modifierOnlyError.Contains("regular key", StringComparison.Ordinal))
 {
     throw new InvalidOperationException("Modifier-only validation must explain that a trigger key is required.");
 }

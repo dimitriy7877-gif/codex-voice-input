@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using VoiceInput.Localization;
 
 namespace VoiceInput.App.Services;
 
@@ -14,7 +15,7 @@ public static class ClipboardService
         error = null;
         if (string.IsNullOrEmpty(text))
         {
-            error = "没有可复制的文本。";
+            error = LocalizationService.Get("ClipboardNoText");
             return false;
         }
 
@@ -35,7 +36,7 @@ public static class ClipboardService
         error = null;
         if (!OpenClipboard(0))
         {
-            error = $"无法打开剪贴板（Win32 {Marshal.GetLastWin32Error()}）。";
+            error = LocalizationService.Format("ClipboardOpenFailed", Marshal.GetLastWin32Error());
             return false;
         }
 
@@ -47,14 +48,14 @@ public static class ClipboardService
             memory = GlobalAlloc(GmemMoveable | GmemZeroInit, (nuint)bytes.Length);
             if (memory == 0)
             {
-                error = "无法分配剪贴板内存。";
+                error = LocalizationService.Get("ClipboardAllocFailed");
                 return false;
             }
 
             var pointer = GlobalLock(memory);
             if (pointer == 0)
             {
-                error = "无法写入剪贴板内存。";
+                error = LocalizationService.Get("ClipboardLockFailed");
                 return false;
             }
             try
@@ -68,12 +69,12 @@ public static class ClipboardService
 
             if (!EmptyClipboard())
             {
-                error = $"无法清空剪贴板（Win32 {Marshal.GetLastWin32Error()}）。";
+                error = LocalizationService.Format("ClipboardEmptyFailed", Marshal.GetLastWin32Error());
                 return false;
             }
             if (SetClipboardData(CfUnicodeText, memory) == 0)
             {
-                error = $"无法设置剪贴板文本（Win32 {Marshal.GetLastWin32Error()}）。";
+                error = LocalizationService.Format("ClipboardSetFailed", Marshal.GetLastWin32Error());
                 return false;
             }
 

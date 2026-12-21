@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
+using VoiceInput.Localization;
 
 namespace VoiceInput.Core.Recognition;
 
@@ -73,13 +74,14 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
         }
         catch (JsonException error)
         {
-            throw new InvalidOperationException($"Codex 转写返回了无法解析的 JSON：{Clip(body)}", error);
+            throw new InvalidOperationException(
+                LocalizationService.Format("RecognitionInvalidJson", Clip(body)), error);
         }
 
         var text = parsed?.Text?.Trim();
         if (string.IsNullOrWhiteSpace(text))
         {
-            throw new InvalidOperationException("没有识别到文本");
+            throw new InvalidOperationException(LocalizationService.Get("RecognitionNoText"));
         }
 
         return new RecognitionResult(text);
@@ -89,9 +91,9 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
     {
         return statusCode switch
         {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Codex 登录已失效，请重新登录",
-            HttpStatusCode.TooManyRequests => "请求过于频繁，请稍后重试",
-            _ => $"转写失败：HTTP {(int)statusCode}",
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => LocalizationService.Get("RecognitionLoginExpired"),
+            HttpStatusCode.TooManyRequests => LocalizationService.Get("RecognitionRateLimited"),
+            _ => LocalizationService.Format("RecognitionHttpFailed", (int)statusCode),
         };
     }
 
@@ -120,7 +122,7 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
     {
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException("找不到 Codex 登录文件", path);
+            throw new FileNotFoundException(LocalizationService.Get("RecognitionAuthFileNotFound"), path);
         }
 
         using var document = JsonDocument.Parse(File.ReadAllText(path));
@@ -128,7 +130,7 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
             || !tokens.TryGetProperty("access_token", out var accessTokenValue)
             || string.IsNullOrWhiteSpace(accessTokenValue.GetString()))
         {
-            throw new InvalidOperationException("Codex 登录文件中没有 ChatGPT access token");
+            throw new InvalidOperationException(LocalizationService.Get("RecognitionNoAccessToken"));
         }
 
         var accessToken = accessTokenValue.GetString()!;
@@ -188,8 +190,8 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
 
     private static void ValidateAudio(string path)
     {
-        if (!File.Exists(path)) throw new FileNotFoundException("录音文件不存在", path);
-        if (new FileInfo(path).Length <= 44) throw new InvalidOperationException("录音内容为空");
+        if (!File.Exists(path)) throw new FileNotFoundException(LocalizationService.Get("RecognitionAudioNotFound"), path);
+        if (new FileInfo(path).Length <= 44) throw new InvalidOperationException(LocalizationService.Get("RecognitionAudioEmpty"));
     }
 
     private static string InferContentType(string path) =>

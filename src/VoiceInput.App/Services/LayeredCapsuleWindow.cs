@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using VoiceInput.Localization;
 using VoiceInput.Protocol;
 
 namespace VoiceInput.App.Services;
@@ -42,7 +43,7 @@ public sealed class LayeredCapsuleWindow : IDisposable
     private readonly Action<string> copyAction;
     private readonly WndProcDelegate wndProc;
     private nint hwnd;
-    private CapsuleSnapshot snapshot = new(CapsuleState.Idle, "点击开始语音输入");
+    private CapsuleSnapshot snapshot = new(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
     private string timerText = "00:00";
     private float audioLevel;
     private float waveformPhase;
@@ -625,7 +626,7 @@ public sealed class LayeredCapsuleWindow : IDisposable
             : snapshot.State == CapsuleState.Ready
             ? darkMode ? Color.FromArgb(236, 243, 252) : Color.FromArgb(34, 48, 66)
             : darkMode ? Color.FromArgb(190, 203, 220) : Color.FromArgb(111, 124, 143));
-        using var textFont = new Font("Microsoft YaHei UI", 6.6f, FontStyle.Regular);
+        using var textFont = new Font("Segoe UI Variable Text", 6.6f, FontStyle.Regular);
         using var format = new StringFormat
         {
             Trimming = StringTrimming.EllipsisCharacter,
@@ -633,7 +634,7 @@ public sealed class LayeredCapsuleWindow : IDisposable
             LineAlignment = StringAlignment.Center,
         };
         var textWidth = snapshot.State == CapsuleState.Ready ? 84 : 116;
-        var text = copyFailed ? "复制失败，请重试" : snapshot.Message;
+        var text = copyFailed ? LocalizationService.Get("CapsuleCopyFailed") : snapshot.Message;
         graphics.DrawString(text, textFont, textBrush, new RectangleF(CapsuleX + 60, CapsuleY + 7, textWidth, 30), format);
     }
 

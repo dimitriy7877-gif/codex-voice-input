@@ -25,6 +25,9 @@ jobs:
       - name: Test clipboard round trip
         shell: pwsh
         run: dotnet run --project .\tests\ClipboardContract\ClipboardContract.csproj
+      - name: Test localization tables
+        shell: pwsh
+        run: dotnet run --project .\tests\LocalizationContract\LocalizationContract.csproj
       - name: Run source contracts
         shell: pwsh
         run: Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }

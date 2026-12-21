@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using VoiceInput.App.Services;
 using VoiceInput.Core.Capsule;
 using VoiceInput.Core.Recognition;
+using VoiceInput.Localization;
 using VoiceInput.Protocol;
 using WinRT.Interop;
 
@@ -27,7 +28,8 @@ public sealed partial class MainWindow : Window, IDisposable
     private readonly Win32TrayIcon trayIcon;
     private readonly RecognitionHistoryStore historyStore;
     private SettingsWindow? settingsWindow;
-    private CapsuleSnapshot currentSnapshot = new(CapsuleState.Idle, "点击开始语音输入");
+    private CapsuleSnapshot currentSnapshot;
+    private string activeLanguageSetting = LocalizationService.SystemSetting;
     private string readyText = string.Empty;
     private bool busy;
     private bool cancelRequested;
@@ -39,6 +41,9 @@ public sealed partial class MainWindow : Window, IDisposable
         AppDiagnostics.Info("MainWindow starting.");
         InitializeComponent();
         config = AppConfig.Load();
+        LocalizationService.Apply(config.Language);
+        activeLanguageSetting = LocalizationService.CurrentSetting;
+        currentSnapshot = new CapsuleSnapshot(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
         if (!HotkeyDefinition.TryParse(config.Hotkey, out var configuredHotkey, out var hotkeyConfigError))
         {
             AppDiagnostics.Info($"Invalid saved hotkey '{config.Hotkey}' reset to {HotkeyDefinition.Default.Display}: {hotkeyConfigError}");
@@ -515,12 +520,12 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             if (recorder.IsRecording || currentSnapshot.State == CapsuleState.Transcribing)
             {
-                return "请先结束当前录音或转写，再切换麦克风。";
+                return LocalizationService.Get("MustFinishToSwitchMic");
             }
             var deviceCount = WavAudioRecorder.ListDevices().Count;
             if (requestedAudioDevice < 0 || requestedAudioDevice >= deviceCount)
             {
-                return "所选麦克风当前不可用，请重新选择。";
+                return LocalizationService.Get("SelectedMicUnavailable");
             }
         }
 
@@ -548,6 +553,17 @@ public sealed partial class MainWindow : Window, IDisposable
             previousRecorder.AudioLevelChanged -= OnAudioLevelChanged;
             previousRecorder.Dispose();
             AppDiagnostics.Info($"Audio input device changed to {requestedAudioDevice}.");
+        }
+
+        if (!string.Equals(
+                LocalizationService.NormalizeSetting(updated.Language),
+                activeLanguageSetting,
+                StringComparison.Ordinal))
+        {
+            LocalizationService.Apply(updated.Language);
+            activeLanguageSetting = LocalizationService.CurrentSetting;
+            controller.RefreshLanguage();
+            AppDiagnostics.Info($"Language changed to {LocalizationService.CurrentLanguage}.");
         }
 
         AppDiagnostics.Info($"Runtime settings applied. darkMode={updated.DarkMode}");
@@ -582,7 +598,7 @@ public sealed partial class MainWindow : Window, IDisposable
                     activeHotkeyDefinition = previousDefinition;
                 }
             }
-            return $"快捷键 {requestedHotkey.Display} 注册失败，可能已被其他程序占用。已恢复原快捷键。";
+            return LocalizationService.Format("HotkeyChangeFailed", requestedHotkey.Display);
         }
     }
 

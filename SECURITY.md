@@ -1,5 +1,7 @@
 # Security
 
+[English](SECURITY.md) · [Русский](SECURITY.ru.md)
+
 ## Authentication boundary
 
 Codex Voice Input reads the current user's Codex authentication file from

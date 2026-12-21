@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using NAudio.Wave;
+using VoiceInput.Localization;
 
 namespace VoiceInput.App.Services;
 
@@ -33,12 +34,13 @@ public sealed class WavAudioRecorder : IDisposable
 
         if (WaveIn.DeviceCount <= 0)
         {
-            throw new InvalidOperationException("未找到麦克风输入设备");
+            throw new InvalidOperationException(LocalizationService.Get("MicNotFound"));
         }
 
         if (deviceNumber < 0 || deviceNumber >= WaveIn.DeviceCount)
         {
-            throw new InvalidOperationException($"麦克风设备编号无效：{deviceNumber}，可用设备数：{WaveIn.DeviceCount}");
+            throw new InvalidOperationException(
+                LocalizationService.Format("MicInvalid", deviceNumber, WaveIn.DeviceCount));
         }
 
         currentPath = Path.Combine(tempDirectory, $"voice-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.wav");

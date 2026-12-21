@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\VoiceInput.App\Services\ClipboardService.cs" Link="ClipboardService.cs" />
+    <ProjectReference Include="..\..\src\VoiceInput.Localization\VoiceInput.Localization.csproj" />
   </ItemGroup>
 </Project>

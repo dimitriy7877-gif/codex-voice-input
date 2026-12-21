@@ -18,13 +18,16 @@ if ($window -notmatch "ShowSettingsWindow" -or $window -match "DispatcherQueue\.
 if ($settingsXaml -notmatch "MicrophoneBox" -or $settingsXaml -notmatch "HotkeyBox" -or $settingsXaml -notmatch "ThemeButton") {
     $failures.Add("settings UI must expose microphone, hotkey, and compact theme controls")
 }
-if ($settingsXaml -match "LanguageBox|ServiceBox|OpenAI") {
-    $failures.Add("settings UI must not expose language or alternate transcription providers")
+if ($settingsXaml -notmatch "LanguageBox") {
+    $failures.Add("settings UI must expose a language selector")
+}
+if ($settingsXaml -match "ServiceBox|OpenAI") {
+    $failures.Add("settings UI must not expose alternate transcription providers")
 }
 if ($settingsCode -notmatch "config\.Save\(\)" -or $settingsCode -notmatch "DesktopAcrylicBackdrop") {
     $failures.Add("settings UI must persist changes and retain the glass material")
 }
-if ($settingsCode -notmatch "HotkeyDefinition\.TryParse" -or $settingsCode -notmatch "快捷键和麦克风已立即生效") {
+if ($settingsCode -notmatch "HotkeyDefinition\.TryParse" -or $settingsCode -notmatch 'LocalizationService\.Get\("SettingsSaved"\)') {
     $failures.Add("settings UI must validate and immediately apply global hotkeys")
 }
 if ($window -notmatch "Global hotkey changed to" -or $window -notmatch "previousDefinition") {

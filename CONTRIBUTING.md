@@ -1,5 +1,7 @@
 # Contributing
 
+[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md)
+
 Contributions are welcome through issues and pull requests.
 
 1. Do not include Codex tokens, `auth.json`, audio recordings, histories, or logs.
@@ -8,6 +10,9 @@ Contributions are welcome through issues and pull requests.
 
 ```powershell
 dotnet run --project .\tests\HotkeyContract\HotkeyContract.csproj
+dotnet run --project .\tests\TextPostProcessorContract\TextPostProcessorContract.csproj
+dotnet run --project .\tests\ClipboardContract\ClipboardContract.csproj
+dotnet run --project .\tests\LocalizationContract\LocalizationContract.csproj
 Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }
 .\build.ps1 -Configuration Release
 ```

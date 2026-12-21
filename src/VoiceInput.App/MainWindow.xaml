@@ -37,7 +37,7 @@
                 <Grid Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
                     <TextBlock
                         x:Name="StatusText"
-                        Text="点击开始语音输入"
+                        Text="Click to start voice input"
                         Foreground="#6F7B8D"
                         FontSize="14"
                         TextTrimming="CharacterEllipsis" />

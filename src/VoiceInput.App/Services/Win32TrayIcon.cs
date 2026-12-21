@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using System.Drawing;
+using VoiceInput.Localization;
 
 namespace VoiceInput.App.Services;
 
@@ -202,11 +203,11 @@ public sealed class Win32TrayIcon : IDisposable
     private void ShowMenu()
     {
         var menu = CreatePopupMenu();
-        AppendMenu(menu, MfString, MenuShow, "显示语音输入");
-        AppendMenu(menu, MfString, MenuConfig, "打开设置");
-        AppendMenu(menu, MfString, MenuLog, "打开日志");
+        AppendMenu(menu, MfString, MenuShow, LocalizationService.Get("TrayShow"));
+        AppendMenu(menu, MfString, MenuConfig, LocalizationService.Get("TraySettings"));
+        AppendMenu(menu, MfString, MenuLog, LocalizationService.Get("TrayLog"));
         AppendMenu(menu, MfSeparator, 0, string.Empty);
-        AppendMenu(menu, MfString, MenuExit, "退出");
+        AppendMenu(menu, MfString, MenuExit, LocalizationService.Get("TrayExit"));
         GetCursorPos(out var point);
         SetForegroundWindow(hwnd);
         TrackPopupMenu(menu, TpmRightButton, point.X, point.Y, 0, hwnd, 0);

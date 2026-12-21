@@ -30,6 +30,7 @@
     <Content Include="Assets\codex-voice-input.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\VoiceInput.Localization\VoiceInput.Localization.csproj" />
     <ProjectReference Include="..\VoiceInput.Core\VoiceInput.Core.csproj" />
     <ProjectReference Include="..\VoiceInput.Protocol\VoiceInput.Protocol.csproj" />
   </ItemGroup>

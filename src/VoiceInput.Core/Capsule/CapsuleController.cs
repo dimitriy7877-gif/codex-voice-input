@@ -1,3 +1,4 @@
+using VoiceInput.Localization;
 using VoiceInput.Core.Recognition;
 using VoiceInput.Core.Text;
 using VoiceInput.Protocol;
@@ -9,7 +10,7 @@ public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
     private readonly CancellationTokenSource lifetime = new();
     private readonly object cancellationGate = new();
     private CancellationTokenSource? activeTranscription;
-    private CapsuleSnapshot snapshot = new(CapsuleState.Idle, "点击开始语音输入");
+    private CapsuleSnapshot snapshot = new(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
 
     public event EventHandler<CapsuleSnapshot>? SnapshotChanged;
 
@@ -17,12 +18,12 @@ public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
 
     public void StartRecording()
     {
-        Publish(new CapsuleSnapshot(CapsuleState.Recording, "正在录音"));
+        Publish(new CapsuleSnapshot(CapsuleState.Recording, LocalizationService.Get("CapsuleRecording")));
     }
 
     public async Task StopAndTranscribeAsync(string audioPath)
     {
-        Publish(new CapsuleSnapshot(CapsuleState.Transcribing, "正在识别语音..."));
+        Publish(new CapsuleSnapshot(CapsuleState.Transcribing, LocalizationService.Get("CapsuleTranscribing")));
         using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         lock (cancellationGate)
         {
@@ -37,7 +38,7 @@ public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
                 requestCancellation.Token);
 
             var processed = TextPostProcessor.Process(result.Text);
-            Publish(new CapsuleSnapshot(CapsuleState.Ready, "识别完成，点击输入", processed));
+            Publish(new CapsuleSnapshot(CapsuleState.Ready, LocalizationService.Get("CapsuleReady"), processed));
         }
         catch (OperationCanceledException) when (requestCancellation.IsCancellationRequested)
         {
@@ -79,7 +80,22 @@ public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
         return true;
     }
 
-    public void Reset() => Publish(new CapsuleSnapshot(CapsuleState.Idle, "点击开始语音输入"));
+    public void RefreshLanguage()
+    {
+        var state = snapshot.State;
+        var message = state switch
+        {
+            CapsuleState.Recording => LocalizationService.Get("CapsuleRecording"),
+            CapsuleState.Transcribing => LocalizationService.Get("CapsuleTranscribing"),
+            CapsuleState.Ready => LocalizationService.Get("CapsuleReady"),
+            CapsuleState.Error => LocalizationService.Get("CapsuleError"),
+            _ => LocalizationService.Get("CapsuleIdle"),
+        };
+
+        Publish(snapshot with { Message = message });
+    }
+
+    public void Reset() => Publish(new CapsuleSnapshot(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle")));
 
     private void Publish(CapsuleSnapshot next)
     {
@@ -96,14 +112,14 @@ public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
         if (message.Contains("transcribe request failed", StringComparison.OrdinalIgnoreCase)
             || message.Contains("backend-api/transcribe", StringComparison.OrdinalIgnoreCase))
         {
-            return "识别失败：ChatGPT 登录已失效";
+            return LocalizationService.Get("RecognitionLoginExpired");
         }
 
-        return string.IsNullOrWhiteSpace(message)
-            ? "识别失败"
-            : message.Length > 42
-                ? message[..42] + "..."
-                : message;
-    }
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return LocalizationService.Get("RecognitionFailed");
+        }
 
+        return message.Length > 80 ? message[..80] + "..." : message;
+    }
 }

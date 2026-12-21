@@ -4,12 +4,29 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using VoiceInput.App.Services;
+using VoiceInput.Localization;
 using WinRT.Interop;
 
 namespace VoiceInput.App;
 
 public sealed partial class SettingsWindow : Window
 {
+    private static readonly string[] LanguageSettings =
+    {
+        LocalizationService.SystemSetting,
+        LocalizationService.English,
+        LocalizationService.Russian,
+        LocalizationService.Chinese,
+    };
+
+    private static readonly string[] LanguageKeys =
+    {
+        "LanguageSystem",
+        "LanguageEnglish",
+        "LanguageRussian",
+        "LanguageChinese",
+    };
+
     private readonly AppConfig config;
     private readonly Func<AppConfig, string?> settingsApplied;
     private readonly RecognitionHistoryStore historyStore;
@@ -24,6 +41,7 @@ public sealed partial class SettingsWindow : Window
         this.settingsApplied = settingsApplied;
         this.historyStore = historyStore;
         InitializeComponent();
+        ApplyLocalization();
 
         var hwnd = WindowNative.GetWindowHandle(this);
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
@@ -41,7 +59,7 @@ public sealed partial class SettingsWindow : Window
 
     private void ConfigureWindow()
     {
-        appWindow.Resize(new Windows.Graphics.SizeInt32(390, 450));
+        appWindow.Resize(new Windows.Graphics.SizeInt32(390, 540));
         if (appWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.IsResizable = false;
@@ -61,6 +79,53 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
+    private void ApplyLocalization()
+    {
+        var selectedLanguageIndex = LanguageBox.SelectedIndex;
+        if (selectedLanguageIndex < 0 || selectedLanguageIndex >= LanguageSettings.Length)
+        {
+            selectedLanguageIndex = IndexForSetting(config.Language);
+        }
+
+        Title = LocalizationService.Get("SettingsWindowTitle");
+        HeaderText.Text = LocalizationService.Get("Settings");
+        ToolTipService.SetToolTip(ThemeButton, LocalizationService.Get("ToggleDarkMode"));
+        SettingsTab.Header = LocalizationService.Get("SettingsTab");
+        HistoryTab.Header = LocalizationService.Get("HistoryTab");
+        LanguageBox.Header = LocalizationService.Get("Language");
+
+        var labels = new List<string>();
+        foreach (var key in LanguageKeys)
+        {
+            labels.Add(LocalizationService.Get(key));
+        }
+        LanguageBox.ItemsSource = labels;
+        LanguageBox.SelectedIndex = selectedLanguageIndex;
+
+        MicrophoneBox.Header = LocalizationService.Get("Microphone");
+        HotkeyBox.Header = LocalizationService.Get("GlobalHotkey");
+        ShowAfterInputToggle.Header = LocalizationService.Get("KeepCapsuleAfterInput");
+        ShowAfterInputToggle.OffContent = LocalizationService.Get("Off");
+        ShowAfterInputToggle.OnContent = LocalizationService.Get("On");
+        ClearHistoryButton.Content = LocalizationService.Get("ClearHistory");
+        EmptyHistoryText.Text = LocalizationService.Get("NoHistory");
+        CancelButton.Content = LocalizationService.Get("Cancel");
+        SaveButton.Content = LocalizationService.Get("Save");
+        ReloadHistory();
+    }
+
+    private static int IndexForSetting(string? setting)
+    {
+        var normalized = LocalizationService.NormalizeSetting(setting);
+        var index = Array.IndexOf(LanguageSettings, normalized);
+        return index >= 0 ? index : 0;
+    }
+
+    private static string SettingForIndex(int index) =>
+        index >= 0 && index < LanguageSettings.Length
+            ? LanguageSettings[index]
+            : LocalizationService.SystemSetting;
+
     private void LoadValues()
     {
         MicrophoneBox.ItemsSource = WavAudioRecorder.ListDevices();
@@ -70,6 +135,7 @@ public sealed partial class SettingsWindow : Window
                 : 0;
         HotkeyBox.Text = config.Hotkey;
         ShowAfterInputToggle.IsOn = config.ShowAfterInput;
+        LanguageBox.SelectedIndex = IndexForSetting(config.Language);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -82,23 +148,28 @@ public sealed partial class SettingsWindow : Window
 
         var previousHotkey = config.Hotkey;
         var previousAudioDevice = config.AudioDeviceNumber;
+        var previousLanguage = config.Language;
         config.AudioDeviceNumber = Math.Max(0, MicrophoneBox.SelectedIndex);
         config.Hotkey = hotkeyDefinition.Display;
         config.ShowAfterInput = ShowAfterInputToggle.IsOn;
+        config.Language = SettingForIndex(LanguageBox.SelectedIndex);
         var applyError = settingsApplied(config);
         if (applyError is not null)
         {
             config.Hotkey = previousHotkey;
             config.AudioDeviceNumber = previousAudioDevice;
+            config.Language = previousLanguage;
             HotkeyBox.Text = previousHotkey;
             MicrophoneBox.SelectedIndex = previousAudioDevice;
+            LanguageBox.SelectedIndex = IndexForSetting(previousLanguage);
             StatusText.Text = applyError;
             return;
         }
 
         config.Save();
         HotkeyBox.Text = hotkeyDefinition.Display;
-        StatusText.Text = "设置已保存，快捷键和麦克风已立即生效。";
+        ApplyLocalization();
+        StatusText.Text = LocalizationService.Get("SettingsSaved");
     }
 
     private void ThemeButton_Click(object sender, RoutedEventArgs e)
@@ -116,10 +187,12 @@ public sealed partial class SettingsWindow : Window
 
     private void ReloadHistory()
     {
+        var copyTooltip = LocalizationService.Get("Copy");
         var items = historyStore.Snapshot()
             .Select(entry => new HistoryViewItem(
                 entry.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
-                entry.Text))
+                entry.Text,
+                copyTooltip))
             .ToArray();
         HistoryList.ItemsSource = items;
         EmptyHistoryText.Visibility = items.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -134,7 +207,7 @@ public sealed partial class SettingsWindow : Window
 
         if (!ClipboardService.TrySetText(text, out var error))
         {
-            StatusText.Text = $"复制失败：{error}";
+            StatusText.Text = LocalizationService.Format("CopyFailed", error);
         }
     }
 
@@ -172,5 +245,5 @@ public sealed partial class SettingsWindow : Window
         Close();
     }
 
-    public sealed record HistoryViewItem(string DisplayTime, string Text);
+    public sealed record HistoryViewItem(string DisplayTime, string Text, string CopyTooltip);
 }
