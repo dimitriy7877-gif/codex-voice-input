@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 $repository = "dimitriy7877-gif/codex-voice-input"
 $api = if ($Version -eq "latest") {
     "https://api.github.com/repos/$repository/releases/latest"
@@ -26,6 +27,7 @@ New-Item -ItemType Directory -Path $tempRoot | Out-Null
 try {
     $zipPath = Join-Path $tempRoot $zipAsset.name
     $sumPath = Join-Path $tempRoot $sumAsset.name
+    Write-Host "Downloading Codex Voice Input $($release.tag_name)..."
     Invoke-WebRequest -Uri $zipAsset.browser_download_url -Headers $headers -OutFile $zipPath
     Invoke-WebRequest -Uri $sumAsset.browser_download_url -Headers $headers -OutFile $sumPath
     $checksumLine = Get-Content -LiteralPath $sumPath |
