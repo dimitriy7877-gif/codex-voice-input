@@ -251,17 +251,13 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-
 
 ### 第一步：登录 Codex
 
-安装并登录 Codex Desktop 或 Codex CLI。
-
-确认以下文件存在：
-
-```text
-%USERPROFILE%\.codex\auth.json
-```
+安装 Codex CLI，并确认你的 ChatGPT 账号可以使用 Codex（Plus、Pro、Business、Edu 或 Enterprise）。
 
 ### 第二步：启动 Codex Voice Input
 
 打开应用后，浮动语音胶囊会出现在桌面上，同时应用进入系统托盘。
+
+打开 **设置 → Codex**，保留默认配置文件夹（或选择其他文件夹），然后点击 **“登录 Codex”**。应用会创建配置、使用自己的 `CODEX_HOME` 运行 `codex login`，并在浏览器中打开 ChatGPT 登录流程。全局 `~/.codex` 配置不会被修改。
 
 ### 第三步：开始语音输入
 
@@ -272,13 +268,25 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-
 5. 等待 Codex 完成语音转文字。
 6. 点击识别结果输入当前窗口，或点击复制按钮。
 
+## Codex 配置与登录
+
+Codex Voice Input 使用独立的 Codex 配置，而不是全局 `~/.codex` 目录：
+
+* 默认配置：`%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt`。
+* 路径以应用数据目录为基准相对存储，移动应用或安装到其他位置不会破坏配置。
+* 点击 **“登录 Codex”** 会创建配置，在其 `config.toml` 中写入 `cli_auth_credentials_store = "file"`，并使用指向该配置的 `CODEX_HOME` 运行 `codex login`。
+* 语音输入不支持 API 密钥登录，请使用 ChatGPT 登录。
+* 当 access token 接近过期时，应用会通过 `codex app-server` 调用 Codex 的官方刷新流程；如果刷新失败，会在托盘显示通知，提示重新登录。
+* 应用数据旁会生成 `codex-chatgpt.cmd`，用于以同一配置启动 Codex，不会修改全局环境变量。
+* 可以通过 **“浏览…”** 选择自定义配置文件夹；自定义路径会以绝对路径保存。
+
 ## Codex Voice Input 的工作原理
 
 Codex Desktop 内部会将录音发送到 ChatGPT 后端转写端点并获取文本。
 
 Codex Voice Input 复用了这一流程，并将它包装成 Windows 桌面语音输入工具：
 
-1. 从本机读取 Codex 登录信息。
+1. 从所选配置中读取 Codex 登录信息。
 2. 使用 Windows 麦克风录制 WAV 音频。
 3. 请求：
 
@@ -298,7 +306,8 @@ Codex Voice Input 不是 `codex-asr` 的包装器，也不会调用它的可执�
 
 Codex Voice Input 不运营任何中转服务器，也不会把录音、Codex 登录信息或识别历史发送给项目作者。
 
-* Codex 登录信息从本机 `%USERPROFILE%\.codex\auth.json` 读取。
+* Codex 登录信息从配置中的 `auth.json` 读取（默认 `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`）。
+* 应用不会修改全局 `~/.codex` 配置，也不会设置全局 `CODEX_HOME`。
 * 应用不会复制或单独保存 Codex 访问令牌。
 * 转写时，访问令牌只作为认证信息发送到 ChatGPT 转写端点。
 * 麦克风录音直接发送到 ChatGPT 转写端点。
@@ -311,7 +320,7 @@ Codex Voice Input 不运营任何中转服务器，也不会把录音、Codex �
 
 请勿在公开 Issue 中上传：
 
-* `.codex/auth.json`
+* `.codex/auth.json` 或 `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`
 * Codex Access Token
 * 私人录音
 * 识别历史
@@ -324,8 +333,8 @@ Codex Voice Input 不运营任何中转服务器，也不会把录音、Codex �
 * Windows 10 2004+ 或 Windows 11
 * Windows x64 设备
 * 可用的麦克风
-* 已安装并登录 Codex Desktop 或 Codex CLI
-* 本机存在 `%USERPROFILE%\.codex\auth.json`
+* 已安装 Codex CLI
+* 已使用 ChatGPT 账号登录 Codex 的配置
 * 当前账户可以访问 Codex 使用的转写能力
 * 网络可以访问 `chatgpt.com`
 
@@ -345,6 +354,7 @@ Codex Voice Input 不运营任何中转服务器，也不会把录音、Codex �
 
 ```text
 配置文件：%LOCALAPPDATA%\CodexVoiceInput\config.json
+Codex 配置：%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt
 识别历史：%LOCALAPPDATA%\CodexVoiceInput\history.json
 日志文件：%LOCALAPPDATA%\CodexVoiceInput\codex-voice-input.log
 临时录音：%TEMP%\CodexVoiceInput

@@ -73,6 +73,47 @@
                 </ScrollViewer>
             </TabViewItem>
 
+            <TabViewItem x:Name="CodexTab" Header="Codex" IsClosable="False">
+                <ScrollViewer Padding="24,12,24,4" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="15">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Name="CodexProfileBox"
+                                Header="Codex profile folder"
+                                HorizontalAlignment="Stretch" />
+                            <Button
+                                x:Name="CodexBrowseButton"
+                                Grid.Column="1"
+                                Content="Browse..."
+                                VerticalAlignment="Bottom"
+                                Click="CodexBrowse_Click" />
+                        </Grid>
+
+                        <TextBlock
+                            x:Name="CodexStatusText"
+                            TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+
+                        <Button
+                            x:Name="CodexLoginButton"
+                            Content="Sign in to Codex"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Click="CodexLogin_Click" />
+
+                        <TextBlock
+                            x:Name="CodexHintText"
+                            TextWrapping="Wrap"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabViewItem>
+
             <TabViewItem x:Name="HistoryTab" Header="History" IsClosable="False">
                 <Grid Padding="18,10,18,8">
                     <Grid.RowDefinitions>

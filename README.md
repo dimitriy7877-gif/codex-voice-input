@@ -252,17 +252,13 @@ The installer script will:
 
 ### Step 1: Sign in to Codex
 
-Install and sign in to Codex Desktop or Codex CLI.
-
-Confirm that this file exists:
-
-```text
-%USERPROFILE%\.codex\auth.json
-```
+Install Codex CLI and make sure your ChatGPT account has access to Codex (Plus, Pro, Business, Edu, or Enterprise).
 
 ### Step 2: Start Codex Voice Input
 
 Open the app. The floating voice capsule appears on the desktop and the app stays in the system tray.
+
+Open **Settings → Codex**, keep the default profile folder (or choose another one), and press **Sign in to Codex**. The app creates the profile, runs `codex login` with its own `CODEX_HOME`, and opens the ChatGPT sign-in flow in your browser. Your global `~/.codex` profile is not modified.
 
 ### Step 3: Start voice input
 
@@ -273,13 +269,25 @@ Open the app. The floating voice capsule appears on the desktop and the app stay
 5. Wait for Codex to transcribe your speech.
 6. Click the result to insert it into the active window, or click the copy button.
 
+## Codex profile and sign-in
+
+Codex Voice Input uses its own Codex profile instead of the global `~/.codex` directory:
+
+* Default profile: `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt`.
+* The path is stored relative to the app data directory, so moving the application or installing it elsewhere does not break the profile.
+* **Sign in to Codex** creates the profile, sets `cli_auth_credentials_store = "file"` in its `config.toml`, and runs `codex login` with `CODEX_HOME` pointing to that profile.
+* API-key logins are rejected for voice input; use a ChatGPT sign-in instead.
+* When the access token approaches expiry, the app asks `codex app-server` to refresh it through the official Codex flow. If refresh fails, a tray notification asks you to sign in again.
+* A launcher named `codex-chatgpt.cmd` is generated next to the app data; it starts Codex with the same profile without changing global environment variables.
+* A custom profile folder can be selected with **Browse…**; it is stored as an absolute path.
+
 ## How Codex Voice Input works
 
 Codex Desktop sends recordings to a ChatGPT backend transcription endpoint and receives text.
 
 Codex Voice Input reuses that flow and packages it as a Windows desktop voice input tool:
 
-1. Read local Codex login information.
+1. Read the Codex login information from the selected profile.
 2. Record microphone audio as a WAV file on Windows.
 3. Send the request to:
 
@@ -299,7 +307,8 @@ Codex Voice Input is not a wrapper around `codex-asr` and does not call its exec
 
 Codex Voice Input does not operate any relay server and does not send recordings, Codex login information, or recognition history to the project author.
 
-* Codex login information is read from the local `%USERPROFILE%\.codex\auth.json`.
+* Codex login information is read from the profile's `auth.json` (default `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`).
+* The app does not modify the global `~/.codex` profile or set a global `CODEX_HOME`.
 * The app does not copy or separately store the Codex access token.
 * During transcription, the access token is sent only as authentication to the ChatGPT transcription endpoint.
 * Microphone recordings are sent directly to the ChatGPT transcription endpoint.
@@ -312,7 +321,7 @@ Codex Voice Input does not operate any relay server and does not send recordings
 
 Do not upload any of the following to public issues:
 
-* `.codex/auth.json`
+* `.codex/auth.json` or `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`
 * Codex access tokens
 * Private recordings
 * Recognition history
@@ -325,8 +334,8 @@ See [SECURITY.md](SECURITY.md) for more security boundaries.
 * Windows 10 2004+ or Windows 11
 * Windows x64 device
 * A working microphone
-* Installed and signed-in Codex Desktop or Codex CLI
-* `%USERPROFILE%\.codex\auth.json` present on the local machine
+* Installed Codex CLI
+* A profile signed in to Codex with a ChatGPT account
 * An account with access to the transcription capability used by Codex
 * Network access to `chatgpt.com`
 
@@ -346,6 +355,7 @@ See [SECURITY.md](SECURITY.md) for more security boundaries.
 
 ```text
 Config:          %LOCALAPPDATA%\CodexVoiceInput\config.json
+Codex profile:   %LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt
 History:         %LOCALAPPDATA%\CodexVoiceInput\history.json
 Log:             %LOCALAPPDATA%\CodexVoiceInput\codex-voice-input.log
 Temporary audio: %TEMP%\CodexVoiceInput

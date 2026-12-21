@@ -28,6 +28,9 @@ jobs:
       - name: Test localization tables
         shell: pwsh
         run: dotnet run --project .\tests\LocalizationContract\LocalizationContract.csproj
+      - name: Test Codex profile helpers
+        shell: pwsh
+        run: dotnet run --project .\tests\CodexProfileContract\CodexProfileContract.csproj
       - name: Run source contracts
         shell: pwsh
         run: Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }

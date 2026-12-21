@@ -4,7 +4,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using VoiceInput.App.Services;
+using VoiceInput.Codex;
 using VoiceInput.Localization;
+using Windows.Storage.Pickers;
 using WinRT.Interop;
 
 namespace VoiceInput.App;
@@ -30,20 +32,26 @@ public sealed partial class SettingsWindow : Window
     private readonly AppConfig config;
     private readonly Func<AppConfig, string?> settingsApplied;
     private readonly RecognitionHistoryStore historyStore;
+    private readonly CodexProfileService codexProfiles;
     private readonly AppWindow appWindow;
+    private readonly nint hwnd;
+    private CancellationTokenSource? loginCancellation;
+    private bool loginInProgress;
 
     public SettingsWindow(
         AppConfig config,
         Func<AppConfig, string?> settingsApplied,
-        RecognitionHistoryStore historyStore)
+        RecognitionHistoryStore historyStore,
+        CodexProfileService codexProfiles)
     {
         this.config = config;
         this.settingsApplied = settingsApplied;
         this.historyStore = historyStore;
+        this.codexProfiles = codexProfiles;
         InitializeComponent();
         ApplyLocalization();
 
-        var hwnd = WindowNative.GetWindowHandle(this);
+        hwnd = WindowNative.GetWindowHandle(this);
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
         appWindow = AppWindow.GetFromWindowId(windowId);
         ConfigureWindow();
@@ -53,8 +61,13 @@ public sealed partial class SettingsWindow : Window
         LoadValues();
         ApplyTheme();
         ReloadHistory();
+        UpdateCodexStatus();
         historyStore.Changed += HistoryStore_Changed;
-        Closed += (_, _) => historyStore.Changed -= HistoryStore_Changed;
+        Closed += (_, _) =>
+        {
+            historyStore.Changed -= HistoryStore_Changed;
+            loginCancellation?.Cancel();
+        };
     }
 
     private void ConfigureWindow()
@@ -111,6 +124,11 @@ public sealed partial class SettingsWindow : Window
         EmptyHistoryText.Text = LocalizationService.Get("NoHistory");
         CancelButton.Content = LocalizationService.Get("Cancel");
         SaveButton.Content = LocalizationService.Get("Save");
+        CodexTab.Header = LocalizationService.Get("CodexTab");
+        CodexProfileBox.Header = LocalizationService.Get("CodexProfileFolder");
+        CodexBrowseButton.Content = LocalizationService.Get("CodexBrowse");
+        CodexLoginButton.Content = LocalizationService.Get("CodexSignIn");
+        CodexHintText.Text = LocalizationService.Get("CodexHint");
         ReloadHistory();
     }
 
@@ -136,6 +154,7 @@ public sealed partial class SettingsWindow : Window
         HotkeyBox.Text = config.Hotkey;
         ShowAfterInputToggle.IsOn = config.ShowAfterInput;
         LanguageBox.SelectedIndex = IndexForSetting(config.Language);
+        CodexProfileBox.Text = config.ProfilePath;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -149,27 +168,139 @@ public sealed partial class SettingsWindow : Window
         var previousHotkey = config.Hotkey;
         var previousAudioDevice = config.AudioDeviceNumber;
         var previousLanguage = config.Language;
+        var previousProfilePath = config.ProfilePath;
         config.AudioDeviceNumber = Math.Max(0, MicrophoneBox.SelectedIndex);
         config.Hotkey = hotkeyDefinition.Display;
         config.ShowAfterInput = ShowAfterInputToggle.IsOn;
         config.Language = SettingForIndex(LanguageBox.SelectedIndex);
+        var resolvedProfile = codexProfiles.ResolveProfilePath(CodexProfileBox.Text);
+        config.ProfilePath = codexProfiles.ToStoredPath(resolvedProfile);
         var applyError = settingsApplied(config);
         if (applyError is not null)
         {
             config.Hotkey = previousHotkey;
             config.AudioDeviceNumber = previousAudioDevice;
             config.Language = previousLanguage;
+            config.ProfilePath = previousProfilePath;
             HotkeyBox.Text = previousHotkey;
             MicrophoneBox.SelectedIndex = previousAudioDevice;
             LanguageBox.SelectedIndex = IndexForSetting(previousLanguage);
+            CodexProfileBox.Text = previousProfilePath;
             StatusText.Text = applyError;
             return;
         }
 
         config.Save();
         HotkeyBox.Text = hotkeyDefinition.Display;
+        CodexProfileBox.Text = config.ProfilePath;
         ApplyLocalization();
+        UpdateCodexStatus();
         StatusText.Text = LocalizationService.Get("SettingsSaved");
+    }
+
+    private void UpdateCodexStatus()
+    {
+        var profilePath = codexProfiles.ResolveProfilePath(CodexProfileBox.Text);
+        var info = codexProfiles.ReadAuth(profilePath);
+        var now = DateTimeOffset.UtcNow;
+        CodexStatusText.Text = info.Status switch
+        {
+            CodexAuthStatus.ChatGpt when info.IsExpired(now) => LocalizationService.Get("CodexStatusExpired"),
+            CodexAuthStatus.ChatGpt when info.AccessTokenExpiresAt is { } expiresAt =>
+                LocalizationService.Format(
+                    "CodexStatusChatGpt",
+                    expiresAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")),
+            CodexAuthStatus.ChatGpt => LocalizationService.Get("CodexStatusChatGptUnknown"),
+            CodexAuthStatus.ApiKey => LocalizationService.Get("CodexStatusApiKey"),
+            CodexAuthStatus.Invalid => LocalizationService.Get("CodexStatusInvalid"),
+            _ => LocalizationService.Get("CodexStatusMissing"),
+        };
+        CodexLoginButton.Content = LocalizationService.Get(
+            info.Status == CodexAuthStatus.ChatGpt ? "CodexSignInAgain" : "CodexSignIn");
+    }
+
+    internal void RefreshCodexStatus()
+    {
+        DispatcherQueue.TryEnqueue(UpdateCodexStatus);
+    }
+
+    private async void CodexBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picker = new FolderPicker();
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, hwnd);
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            CodexProfileBox.Text = folder.Path;
+            UpdateCodexStatus();
+        }
+        catch (Exception error)
+        {
+            StatusText.Text = error.Message;
+        }
+    }
+
+    private async void CodexLogin_Click(object sender, RoutedEventArgs e)
+    {
+        if (loginInProgress)
+        {
+            return;
+        }
+
+        var profilePath = codexProfiles.ResolveProfilePath(CodexProfileBox.Text);
+        var previousProfilePath = config.ProfilePath;
+        config.ProfilePath = codexProfiles.ToStoredPath(profilePath);
+        var applyError = settingsApplied(config);
+        if (applyError is not null)
+        {
+            config.ProfilePath = previousProfilePath;
+            CodexProfileBox.Text = previousProfilePath;
+            StatusText.Text = applyError;
+            return;
+        }
+
+        config.Save();
+        CodexProfileBox.Text = config.ProfilePath;
+        UpdateCodexStatus();
+        loginInProgress = true;
+        loginCancellation = new CancellationTokenSource();
+        CodexLoginButton.IsEnabled = false;
+        CodexStatusText.Text = LocalizationService.Get("CodexStatusWaiting");
+        StatusText.Text = string.Empty;
+        try
+        {
+            var result = await codexProfiles.SignInAsync(profilePath, loginCancellation.Token);
+            UpdateCodexStatus();
+            StatusText.Text = result.Success
+                ? LocalizationService.Get("CodexSignInSuccess")
+                : LocalizationService.Format(
+                    "CodexLoginFailed",
+                    result.ErrorMessage ?? LocalizationService.Get("CodexStatusMissing"));
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateCodexStatus();
+            StatusText.Text = LocalizationService.Get("CodexSignInCancelled");
+        }
+        catch (Exception error)
+        {
+            UpdateCodexStatus();
+            StatusText.Text = LocalizationService.Format("CodexLoginFailed", error.Message);
+        }
+        finally
+        {
+            loginInProgress = false;
+            loginCancellation?.Dispose();
+            loginCancellation = null;
+            CodexLoginButton.IsEnabled = true;
+            UpdateCodexStatus();
+        }
     }
 
     private void ThemeButton_Click(object sender, RoutedEventArgs e)

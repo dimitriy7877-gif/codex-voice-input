@@ -12,6 +12,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{1D8997EF-0B7
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VoiceInput.Localization", "src\VoiceInput.Localization\VoiceInput.Localization.csproj", "{2E777663-CA3F-48BC-8435-2F727C3FCC53}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VoiceInput.Codex", "src\VoiceInput.Codex\VoiceInput.Codex.csproj", "{06799E35-2BA1-400E-8A73-D807A0A38830}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -34,11 +36,16 @@ Global
 		{2E777663-CA3F-48BC-8435-2F727C3FCC53}.Debug|x64.Build.0 = Debug|x64
 		{2E777663-CA3F-48BC-8435-2F727C3FCC53}.Release|x64.ActiveCfg = Release|x64
 		{2E777663-CA3F-48BC-8435-2F727C3FCC53}.Release|x64.Build.0 = Release|x64
+		{06799E35-2BA1-400E-8A73-D807A0A38830}.Debug|x64.ActiveCfg = Debug|x64
+		{06799E35-2BA1-400E-8A73-D807A0A38830}.Debug|x64.Build.0 = Debug|x64
+		{06799E35-2BA1-400E-8A73-D807A0A38830}.Release|x64.ActiveCfg = Release|x64
+		{06799E35-2BA1-400E-8A73-D807A0A38830}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{2E777663-CA3F-48BC-8435-2F727C3FCC53} = {1D8997EF-0B7D-4365-9B3B-84143EEE1A10}
+		{06799E35-2BA1-400E-8A73-D807A0A38830} = {1D8997EF-0B7D-4365-9B3B-84143EEE1A10}
 	EndGlobalSection
 EndGlobal

@@ -5,16 +5,27 @@ using VoiceInput.Protocol;
 
 namespace VoiceInput.Core.Capsule;
 
-public sealed class CapsuleController(IRecognitionEngine recognitionEngine)
+public sealed class CapsuleController
 {
     private readonly CancellationTokenSource lifetime = new();
     private readonly object cancellationGate = new();
     private CancellationTokenSource? activeTranscription;
+    private IRecognitionEngine recognitionEngine;
     private CapsuleSnapshot snapshot = new(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
+
+    public CapsuleController(IRecognitionEngine recognitionEngine)
+    {
+        this.recognitionEngine = recognitionEngine ?? throw new ArgumentNullException(nameof(recognitionEngine));
+    }
 
     public event EventHandler<CapsuleSnapshot>? SnapshotChanged;
 
     public CapsuleSnapshot Snapshot => snapshot;
+
+    public void UpdateRecognitionEngine(IRecognitionEngine engine)
+    {
+        recognitionEngine = engine ?? throw new ArgumentNullException(nameof(engine));
+    }
 
     public void StartRecording()
     {

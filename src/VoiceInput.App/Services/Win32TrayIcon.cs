@@ -21,6 +21,8 @@ public sealed class Win32TrayIcon : IDisposable
     private const uint NifMessage = 0x00000001;
     private const uint NifIcon = 0x00000002;
     private const uint NifTip = 0x00000004;
+    private const uint NifInfo = 0x00000010;
+    private const uint NiifInfo = 0x00000001;
     private const uint NimAdd = 0x00000000;
     private const uint NimModify = 0x00000001;
     private const uint NimDelete = 0x00000002;
@@ -75,6 +77,14 @@ public sealed class Win32TrayIcon : IDisposable
         if (hwnd != 0)
         {
             ShellNotify(NimModify);
+        }
+    }
+
+    public void ShowBalloon(string title, string message)
+    {
+        if (hwnd != 0)
+        {
+            ShellNotify(NimModify, title, message);
         }
     }
 
@@ -214,7 +224,7 @@ public sealed class Win32TrayIcon : IDisposable
         DestroyMenu(menu);
     }
 
-    private bool ShellNotify(uint message)
+    private bool ShellNotify(uint message, string? infoTitle = null, string? infoText = null)
     {
         var data = new NotifyIconData
         {
@@ -226,6 +236,16 @@ public sealed class Win32TrayIcon : IDisposable
             Icon = icon,
             Tip = tooltip,
         };
+        if (!string.IsNullOrWhiteSpace(infoText))
+        {
+            data.Flags |= NifInfo;
+            var title = infoTitle ?? string.Empty;
+            data.InfoTitle = title.Length > 63 ? title[..63] : title;
+            data.Info = infoText.Length > 255 ? infoText[..255] : infoText;
+            data.InfoFlags = NiifInfo;
+            data.TimeoutOrVersion = 10000;
+        }
+
         return Shell_NotifyIcon(message, ref data);
     }
 

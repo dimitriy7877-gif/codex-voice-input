@@ -252,17 +252,13 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-
 
 ### Шаг 1: войдите в Codex
 
-Установите Codex Desktop или Codex CLI и выполните вход.
-
-Убедитесь, что существует файл:
-
-```text
-%USERPROFILE%\.codex\auth.json
-```
+Установите Codex CLI и убедитесь, что ваш аккаунт ChatGPT имеет доступ к Codex (Plus, Pro, Business, Edu или Enterprise).
 
 ### Шаг 2: запустите Codex Voice Input
 
 Откройте приложение. На рабочем столе появится плавающая капсула голосового ввода, а приложение останется в системном трее.
+
+Откройте **Настройки → Codex**, оставьте папку профиля по умолчанию (или выберите другую) и нажмите **«Войти в Codex»**. Приложение создаст профиль, запустит `codex login` со своим `CODEX_HOME` и откроет вход ChatGPT в браузере. Глобальный профиль `~/.codex` при этом не изменяется.
 
 ### Шаг 3: начните голосовой ввод
 
@@ -273,13 +269,25 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-
 5. Дождитесь, пока Codex распознает речь.
 6. Нажмите на результат, чтобы вставить текст в активное окно, или нажмите кнопку копирования.
 
+## Профиль Codex и вход
+
+Codex Voice Input использует отдельный профиль Codex, а не глобальный каталог `~/.codex`:
+
+* Профиль по умолчанию: `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt`.
+* Путь хранится относительно каталога данных приложения, поэтому перенос приложения или установка в другое место не ломают профиль.
+* Кнопка **«Войти в Codex»** создаёт профиль, прописывает `cli_auth_credentials_store = "file"` в его `config.toml` и запускает `codex login` с `CODEX_HOME`, указывающим на этот профиль.
+* Вход по API-ключу для голосового ввода не поддерживается — нужен вход через ChatGPT.
+* Когда срок access token подходит к концу, приложение просит `codex app-server` обновить его штатным механизмом Codex. Если обновление не удалось, в трее появляется уведомление с просьбой войти заново.
+* Рядом с данными приложения создаётся лаунчер `codex-chatgpt.cmd`, который запускает Codex с тем же профилем, не меняя глобальные переменные окружения.
+* Другую папку профиля можно выбрать кнопкой **«Обзор…»**; тогда путь сохраняется абсолютным.
+
 ## Как работает Codex Voice Input
 
 Codex Desktop отправляет запись на серверную конечную точку транскрибации ChatGPT и получает текст.
 
 Codex Voice Input использует этот же поток и оформляет его как инструмент голосового ввода для рабочего стола Windows:
 
-1. Читает локальные данные входа Codex.
+1. Читает данные входа Codex из выбранного профиля.
 2. Записывает звук с микрофона в WAV-файл в Windows.
 3. Отправляет запрос на:
 
@@ -299,7 +307,8 @@ Codex Voice Input не является обёрткой над `codex-asr` и �
 
 Codex Voice Input не использует промежуточных серверов и не отправляет записи, данные входа Codex или историю распознавания автору проекта.
 
-* Данные входа Codex читаются из локального файла `%USERPROFILE%\.codex\auth.json`.
+* Данные входа Codex читаются из `auth.json` профиля (по умолчанию `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`).
+* Приложение не изменяет глобальный профиль `~/.codex` и не задаёт глобальный `CODEX_HOME`.
 * Приложение не копирует и не хранит отдельно access token Codex.
 * Во время транскрибации токен отправляется только как аутентификация на конечную точку транскрибации ChatGPT.
 * Записи микрофона отправляются напрямую на конечную точку транскрибации ChatGPT.
@@ -312,7 +321,7 @@ Codex Voice Input не использует промежуточных серв�
 
 Не публикуйте в открытых Issue:
 
-* `.codex/auth.json`
+* `.codex/auth.json` или `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt\auth.json`
 * Access token Codex
 * Личные аудиозаписи
 * Историю распознавания
@@ -325,8 +334,8 @@ Codex Voice Input не использует промежуточных серв�
 * Windows 10 2004+ или Windows 11
 * Устройство Windows x64
 * Работающий микрофон
-* Установленный Codex Desktop или Codex CLI с выполненным входом
-* Наличие `%USERPROFILE%\.codex\auth.json`
+* Установленный Codex CLI
+* Профиль с выполненным входом в Codex через ChatGPT-аккаунт
 * Аккаунт с доступом к возможностям транскрибации Codex
 * Сетевой доступ к `chatgpt.com`
 
@@ -346,6 +355,7 @@ Codex Voice Input не использует промежуточных серв�
 
 ```text
 Конфигурация:      %LOCALAPPDATA%\CodexVoiceInput\config.json
+Профиль Codex:     %LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt
 История:           %LOCALAPPDATA%\CodexVoiceInput\history.json
 Журнал:            %LOCALAPPDATA%\CodexVoiceInput\codex-voice-input.log
 Временное аудио:   %TEMP%\CodexVoiceInput

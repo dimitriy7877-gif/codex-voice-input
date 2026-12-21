@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using System.Runtime.InteropServices;
 using VoiceInput.App.Services;
+using VoiceInput.Codex;
 using VoiceInput.Core.Capsule;
 using VoiceInput.Core.Recognition;
 using VoiceInput.Localization;
@@ -27,9 +28,14 @@ public sealed partial class MainWindow : Window, IDisposable
     private HotkeyDefinition? activeHotkeyDefinition;
     private readonly Win32TrayIcon trayIcon;
     private readonly RecognitionHistoryStore historyStore;
+    private readonly CodexProfileService codexProfiles;
+    private readonly DispatcherTimer tokenCheckTimer = new();
+    private readonly SemaphoreSlim tokenRefreshGate = new(1, 1);
     private SettingsWindow? settingsWindow;
     private CapsuleSnapshot currentSnapshot;
     private string activeLanguageSetting = LocalizationService.SystemSetting;
+    private string activeProfilePath = string.Empty;
+    private string? lastExpiredNotificationKey;
     private string readyText = string.Empty;
     private bool busy;
     private bool cancelRequested;
@@ -43,6 +49,7 @@ public sealed partial class MainWindow : Window, IDisposable
         config = AppConfig.Load();
         LocalizationService.Apply(config.Language);
         activeLanguageSetting = LocalizationService.CurrentSetting;
+        codexProfiles = new CodexProfileService(AppConfig.DirectoryPath);
         currentSnapshot = new CapsuleSnapshot(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
         if (!HotkeyDefinition.TryParse(config.Hotkey, out var configuredHotkey, out var hotkeyConfigError))
         {
@@ -88,6 +95,10 @@ public sealed partial class MainWindow : Window, IDisposable
 
         ApplySnapshot(controller.Snapshot);
         capsuleWindow.Show();
+        tokenCheckTimer.Interval = TimeSpan.FromMinutes(5);
+        tokenCheckTimer.Tick += async (_, _) => await CheckCodexTokenAsync();
+        tokenCheckTimer.Start();
+        _ = CheckCodexTokenAsync();
         AppDiagnostics.Info("MainWindow started.");
     }
 
@@ -371,47 +382,13 @@ public sealed partial class MainWindow : Window, IDisposable
         }
     }
 
-    private static IRecognitionEngine CreateRecognitionEngine(AppConfig config)
+    private IRecognitionEngine CreateRecognitionEngine(AppConfig config)
     {
-        var repoRoot = FindRepoRoot(AppContext.BaseDirectory);
-        var authFile = !string.IsNullOrWhiteSpace(config.AuthFile)
-            ? config.AuthFile
-            : ResolveAuthFile(repoRoot);
-        AppDiagnostics.Info($"Recognition engine=Codex Desktop ASR (.NET) auth={(authFile is null ? "<none>" : authFile)}");
+        var profilePath = codexProfiles.ResolveProfilePath(config.ProfilePath);
+        activeProfilePath = profilePath;
+        var authFile = codexProfiles.GetAuthFilePath(profilePath);
+        AppDiagnostics.Info($"Recognition engine=Codex Desktop ASR (.NET) profile={profilePath} auth={authFile}");
         return new CodexAsrRecognitionEngine(authFile);
-    }
-
-    private static string? ResolveAuthFile(string? repoRoot)
-    {
-        var candidates = new[]
-        {
-            Environment.GetEnvironmentVariable("CODEX_ASR_AUTH_FILE"),
-            Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } codexHome
-                ? Path.Combine(codexHome, "auth.json")
-                : null,
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } userProfile
-                ? Path.Combine(userProfile, ".codex", "auth.json")
-                : null,
-            repoRoot is null ? null : Path.Combine(repoRoot, ".codex", "auth.json"),
-        };
-
-        return candidates.FirstOrDefault(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path));
-    }
-
-    private static string? FindRepoRoot(string start)
-    {
-        var directory = new DirectoryInfo(start);
-        while (directory is not null)
-        {
-            if (Directory.Exists(Path.Combine(directory.FullName, ".git")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        return null;
     }
 
     private GlobalHotkey CreateGlobalHotkey(HotkeyDefinition definition)
@@ -453,6 +430,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     public void Dispose()
     {
+        tokenCheckTimer.Stop();
         hotkey?.Dispose();
         recordingTimer.Stop();
         loadingAnimationTimer.Stop();
@@ -497,7 +475,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         try
         {
-            settingsWindow = new SettingsWindow(config, ApplyRuntimeSettings, historyStore);
+            settingsWindow = new SettingsWindow(config, ApplyRuntimeSettings, historyStore, codexProfiles);
             settingsWindow.Closed += (_, _) => settingsWindow = null;
             settingsWindow.Activate();
             AppDiagnostics.Info("Settings window opened.");
@@ -514,6 +492,13 @@ public sealed partial class MainWindow : Window, IDisposable
     private string? ApplyRuntimeSettings(AppConfig updated)
     {
         capsuleWindow.SetDarkMode(updated.DarkMode);
+        var requestedProfilePath = codexProfiles.ResolveProfilePath(updated.ProfilePath);
+        var profileChanged = !string.Equals(requestedProfilePath, activeProfilePath, StringComparison.OrdinalIgnoreCase);
+        if (profileChanged && (recorder.IsRecording || currentSnapshot.State == CapsuleState.Transcribing))
+        {
+            return LocalizationService.Get("CodexProfileBusy");
+        }
+
         var requestedAudioDevice = updated.AudioDeviceNumber;
         var audioDeviceChanged = requestedAudioDevice != activeAudioDeviceNumber;
         if (audioDeviceChanged)
@@ -555,6 +540,23 @@ public sealed partial class MainWindow : Window, IDisposable
             AppDiagnostics.Info($"Audio input device changed to {requestedAudioDevice}.");
         }
 
+        if (profileChanged)
+        {
+            try
+            {
+                codexProfiles.PrepareProfile(requestedProfilePath);
+            }
+            catch (Exception error)
+            {
+                AppDiagnostics.Error("Codex profile preparation failed", error);
+                return error.Message;
+            }
+
+            activeProfilePath = requestedProfilePath;
+            controller.UpdateRecognitionEngine(CreateRecognitionEngine(updated));
+            AppDiagnostics.Info($"Codex profile changed to {requestedProfilePath}.");
+        }
+
         if (!string.Equals(
                 LocalizationService.NormalizeSetting(updated.Language),
                 activeLanguageSetting,
@@ -568,6 +570,78 @@ public sealed partial class MainWindow : Window, IDisposable
 
         AppDiagnostics.Info($"Runtime settings applied. darkMode={updated.DarkMode}");
         return null;
+    }
+
+    private async Task CheckCodexTokenAsync()
+    {
+        try
+        {
+            var profilePath = codexProfiles.ResolveProfilePath(config.ProfilePath);
+            var info = codexProfiles.ReadAuth(profilePath);
+            if (!info.IsChatGpt)
+            {
+                lastExpiredNotificationKey = null;
+                return;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            if (!info.IsExpired(now) && !info.ExpiresWithin(TimeSpan.FromMinutes(10), now))
+            {
+                lastExpiredNotificationKey = null;
+                return;
+            }
+
+            if (!await tokenRefreshGate.WaitAsync(0))
+            {
+                return;
+            }
+
+            try
+            {
+                var result = await codexProfiles.RefreshTokenAsync(profilePath);
+                var after = codexProfiles.ReadAuth(profilePath);
+                if (after.IsChatGpt && !after.IsExpired(DateTimeOffset.UtcNow))
+                {
+                    lastExpiredNotificationKey = null;
+                    AppDiagnostics.Info("Codex token refreshed.");
+                    settingsWindow?.RefreshCodexStatus();
+                    return;
+                }
+
+                AppDiagnostics.Info($"Codex token refresh did not restore a valid login: {result.ErrorMessage ?? after.Status.ToString()}");
+                if (info.IsExpired(DateTimeOffset.UtcNow))
+                {
+                    NotifyExpiredToken(info);
+                }
+            }
+            finally
+            {
+                tokenRefreshGate.Release();
+            }
+        }
+        catch (Exception error)
+        {
+            AppDiagnostics.Error("Codex token check failed", error);
+        }
+    }
+
+    private void NotifyExpiredToken(CodexAuthInfo info)
+    {
+        var key = info.AccessTokenExpiresAt?.UtcTicks.ToString() ?? "expired";
+        if (string.Equals(lastExpiredNotificationKey, key, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        lastExpiredNotificationKey = key;
+        var title = LocalizationService.Get("CodexExpiredTitle");
+        var message = LocalizationService.Get("CodexExpiredMessage");
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            settingsWindow?.RefreshCodexStatus();
+            trayIcon.ShowBalloon(title, message);
+        });
+        AppDiagnostics.Info("Codex sign-in expiry notification shown.");
     }
 
     private string? ChangeGlobalHotkey(HotkeyDefinition requestedHotkey)

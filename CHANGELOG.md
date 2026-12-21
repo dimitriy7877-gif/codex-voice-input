@@ -7,11 +7,15 @@
 - Add a language selector with System, English, Russian, and Chinese interface translations.
 - Add English, Russian, and Chinese README pages, plus Russian security and contribution guides.
 - Add localization contract tests and run them in CI.
+- Add an isolated Codex profile with a Settings → Codex tab, one-click `codex login`, profile path selection, and a `codex-chatgpt.cmd` launcher.
+- Refresh expired ChatGPT tokens through `codex app-server` and show a tray notification when refresh fails.
+- Add Codex profile contract tests.
 
 ### Changed
 
 - Localize capsule states, tray menu items, settings controls, clipboard errors, hotkey validation, microphone errors, and transcription errors.
 - Use a Segoe UI Variable font for the floating capsule so Latin and Cyrillic text renders consistently.
+- Read transcription authentication from the selected Codex profile instead of the global `~/.codex` path.
 
 ## 0.1.2 - 2026-07-14
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VoiceInput.Codex;
 using VoiceInput.Localization;
 
 namespace VoiceInput.App.Services;
@@ -11,6 +12,7 @@ public sealed class AppConfig
     public bool ShowAfterInput { get; set; } = true;
     public bool DarkMode { get; set; }
     public string Language { get; set; } = LocalizationService.SystemSetting;
+    public string ProfilePath { get; set; } = CodexProfilePaths.DefaultRelativeProfilePath;
 
     public static string DirectoryPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexVoiceInput");

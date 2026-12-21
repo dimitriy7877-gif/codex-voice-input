@@ -21,6 +21,9 @@ if ($settingsXaml -notmatch "MicrophoneBox" -or $settingsXaml -notmatch "HotkeyB
 if ($settingsXaml -notmatch "LanguageBox") {
     $failures.Add("settings UI must expose a language selector")
 }
+if ($settingsXaml -notmatch "CodexTab" -or $settingsXaml -notmatch "CodexProfileBox") {
+    $failures.Add("settings UI must expose a Codex profile selector")
+}
 if ($settingsXaml -match "ServiceBox|OpenAI") {
     $failures.Add("settings UI must not expose alternate transcription providers")
 }
