@@ -33,13 +33,16 @@ Codex ASR · распознавание речи ChatGPT · диктовка д�
 ## Скриншоты
 
 <p align="center">
-  <img src="./docs/screenshots/capsule-idle.png" width="46%" alt="Плавающая капсула Codex Voice Input для голосового ввода в Windows">
+  <img src="./docs/screenshots/capsule-idle.png" width="46%" alt="Компактная капсула Codex Voice Input с кнопкой истории">
   <img src="./docs/screenshots/capsule-recording-active.png" width="46%" alt="Codex Voice Input: запись и волна уровня микрофона">
 </p>
 
 <p align="center">
   <img src="./docs/screenshots/capsule-recording-silent.png" width="46%" alt="Codex Voice Input: состояние записи без звука">
-  <img src="./docs/screenshots/capsule-result.png" width="46%" alt="Codex Voice Input: предпросмотр результата и кнопка копирования">
+</p>
+
+<p align="center">
+  <img src="./docs/screenshots/capsule-history.png" width="46%" alt="Окно истории Codex Voice Input с кнопками копирования">
 </p>
 
 ## Голосовой ввод Codex для всего рабочего стола Windows

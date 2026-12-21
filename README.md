@@ -33,13 +33,16 @@ Codex ASR · ChatGPT speech to text · Windows multilingual dictation · Voice t
 ## Screenshots
 
 <p align="center">
-  <img src="./docs/screenshots/capsule-idle.png" width="46%" alt="Codex Voice Input floating Windows voice typing capsule">
+  <img src="./docs/screenshots/capsule-idle.png" width="46%" alt="Compact Codex Voice Input capsule with history button">
   <img src="./docs/screenshots/capsule-recording-active.png" width="46%" alt="Codex multilingual speech to text recording waveform">
 </p>
 
 <p align="center">
   <img src="./docs/screenshots/capsule-recording-silent.png" width="46%" alt="Windows Codex voice input silent recording state">
-  <img src="./docs/screenshots/capsule-result.png" width="46%" alt="Codex speech recognition result preview and copy button">
+</p>
+
+<p align="center">
+  <img src="./docs/screenshots/capsule-history.png" width="46%" alt="Codex Voice Input history popup with copy buttons">
 </p>
 
 ## Bring Codex speech-to-text to the whole Windows desktop
