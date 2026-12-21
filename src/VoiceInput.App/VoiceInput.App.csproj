@@ -8,9 +8,9 @@
     <Product>Codex Voice Input</Product>
     <Description>Unofficial Windows voice input using the reverse-engineered Codex Desktop transcription flow.</Description>
     <Authors>A3Boy and contributors</Authors>
-    <RepositoryUrl>https://github.com/A3Boy/codex-voice-input</RepositoryUrl>
+    <RepositoryUrl>https://github.com/dimitriy7877-gif/codex-voice-input</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Version>0.1.2</Version>
+    <Version>0.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\codex-voice-input.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>

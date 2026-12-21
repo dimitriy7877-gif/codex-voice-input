@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repository = "A3Boy/codex-voice-input"
+$repository = "dimitriy7877-gif/codex-voice-input"
 $api = if ($Version -eq "latest") {
     "https://api.github.com/repos/$repository/releases/latest"
 } else {

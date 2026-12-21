@@ -1,7 +1,7 @@
 #define MyAppName "Codex Voice Input"
-#define MyAppVersion "0.1.2"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "A3Boy and contributors"
-#define MyAppURL "https://github.com/A3Boy/codex-voice-input"
+#define MyAppURL "https://github.com/dimitriy7877-gif/codex-voice-input"
 #define MyAppExeName "CodexVoiceInput.exe"
 
 [Setup]

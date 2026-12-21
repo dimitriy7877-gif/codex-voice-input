@@ -13,10 +13,10 @@ Codex ASR · распознавание речи ChatGPT · диктовка д�
 </p>
 
 <p align="center">
-  <a href="https://github.com/A3Boy/codex-voice-input/releases/latest"><img src="https://img.shields.io/github/v/release/A3Boy/codex-voice-input?logo=github" alt="Последний релиз Codex Voice Input"></a>
-  <a href="https://github.com/A3Boy/codex-voice-input/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/A3Boy/codex-voice-input/build.yml?branch=main&label=build" alt="Статус сборки Codex Voice Input"></a>
-  <a href="https://github.com/A3Boy/codex-voice-input/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/A3Boy/codex-voice-input/release.yml?label=release" alt="Статус релизов Codex Voice Input"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/A3Boy/codex-voice-input" alt="Лицензия MIT"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest"><img src="https://img.shields.io/github/v/release/dimitriy7877-gif/codex-voice-input?logo=github" alt="Последний релиз Codex Voice Input"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/dimitriy7877-gif/codex-voice-input/build.yml?branch=main&label=build" alt="Статус сборки Codex Voice Input"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/dimitriy7877-gif/codex-voice-input/release.yml?label=release" alt="Статус релизов Codex Voice Input"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/dimitriy7877-gif/codex-voice-input" alt="Лицензия MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4?logo=windows" alt="Windows 10 и Windows 11 x64">
 </p>
 
@@ -24,7 +24,7 @@ Codex ASR · распознавание речи ChatGPT · диктовка д�
   <a href="README.md">English</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.zh-CN.md">中文</a> ·
-  <a href="https://github.com/A3Boy/codex-voice-input/releases/latest">Скачать</a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest">Скачать</a>
 </p>
 
 > [!WARNING]
@@ -215,11 +215,11 @@ Codex Voice Input позволяет наговорить законченную
 ## Скачивание и установка
 
 > [!NOTE]
-> Этот репозиторий — локализованный форк [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Готовые сборки на странице Releases исходного проекта пока не включают переключатель языка, добавленный здесь. Чтобы попробовать локализованный интерфейс, соберите этот репозиторий из исходников.
+> Этот репозиторий - локализованный форк [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Готовые установщики этого форка доступны на странице [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest).
 
 ### Вариант 1: установщик Windows в один клик
 
-Откройте [Latest Release](https://github.com/A3Boy/codex-voice-input/releases/latest) и скачайте:
+Откройте [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) и скачайте:
 
 * `CodexVoiceInput-Setup.exe` — рекомендуемый установщик. Запустите и следуйте мастеру установки.
 * `CodexVoiceInput-win-x64.zip` — портативная версия. Распакуйте и запустите.
@@ -231,7 +231,7 @@ Codex Voice Input позволяет наговорить законченную
 ### Вариант 2: установка одной строкой PowerShell
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-input/releases/latest/download/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/install.ps1 | iex"
 ```
 
 Скрипт установки:

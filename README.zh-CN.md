@@ -13,10 +13,10 @@ Codex ASR · ChatGPT speech to text · Windows multilingual dictation · Voice t
 </p>
 
 <p align="center">
-  <a href="https://github.com/A3Boy/codex-voice-input/releases/latest"><img src="https://img.shields.io/github/v/release/A3Boy/codex-voice-input?logo=github" alt="Latest Codex Voice Input release"></a>
-  <a href="https://github.com/A3Boy/codex-voice-input/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/A3Boy/codex-voice-input/build.yml?branch=main&label=build" alt="Codex Voice Input build status"></a>
-  <a href="https://github.com/A3Boy/codex-voice-input/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/A3Boy/codex-voice-input/release.yml?label=release" alt="Codex Voice Input release status"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/A3Boy/codex-voice-input" alt="MIT open source license"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest"><img src="https://img.shields.io/github/v/release/dimitriy7877-gif/codex-voice-input?logo=github" alt="Latest Codex Voice Input release"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/dimitriy7877-gif/codex-voice-input/build.yml?branch=main&label=build" alt="Codex Voice Input build status"></a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/dimitriy7877-gif/codex-voice-input/release.yml?label=release" alt="Codex Voice Input release status"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/dimitriy7877-gif/codex-voice-input" alt="MIT open source license"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4?logo=windows" alt="Windows 10 and Windows 11 x64">
 </p>
 
@@ -24,7 +24,7 @@ Codex ASR · ChatGPT speech to text · Windows multilingual dictation · Voice t
   <a href="README.md">English</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.zh-CN.md">中文</a> ·
-  <a href="https://github.com/A3Boy/codex-voice-input/releases/latest">下载 / Download</a>
+  <a href="https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest">下载 / Download</a>
 </p>
 
 > [!WARNING]
@@ -218,7 +218,7 @@ Codex Voice Input 可以把完整想法直接口述成文字，再输入 ChatGPT
 
 ### 方法一：Windows 一键安装包
 
-前往 [Latest Release](https://github.com/A3Boy/codex-voice-input/releases/latest)，下载：
+前往 [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest)，下载：
 
 * `CodexVoiceInput-Setup.exe`：推荐版本，双击后按安装向导完成安装。
 * `CodexVoiceInput-win-x64.zip`：便携版，解压后直接运行。
@@ -230,7 +230,7 @@ Codex Voice Input 可以把完整想法直接口述成文字，再输入 ChatGPT
 ### 方法二：PowerShell 一行安装
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-input/releases/latest/download/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/install.ps1 | iex"
 ```
 
 安装脚本会：
