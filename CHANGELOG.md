@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 - 2026-12-21
+
+### Fixed
+
+- Sign in to Codex no longer fails when the configured global hotkey cannot be registered; the Codex sign-in button now works even if another application owns the hotkey.
+- Show settings errors on the Codex tab instead of hiding them on the Settings tab.
+- Show a tray notification at startup when the configured global hotkey is already used by another application.
+
 ## 0.2.1 - 2026-12-21
 
 ### Fixed

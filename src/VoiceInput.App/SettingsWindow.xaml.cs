@@ -273,6 +273,7 @@ public sealed partial class SettingsWindow : Window
             config.ProfilePath = previousProfilePath;
             CodexProfileBox.Text = previousProfilePath;
             StatusText.Text = applyError;
+            CodexStatusText.Text = applyError;
             return;
         }
 

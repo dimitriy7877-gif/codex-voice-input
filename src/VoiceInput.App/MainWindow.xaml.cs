@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window, IDisposable
     private readonly LayeredCapsuleWindow capsuleWindow;
     private GlobalHotkey? hotkey;
     private HotkeyDefinition? activeHotkeyDefinition;
+    private HotkeyDefinition? configuredHotkeyDefinition;
     private readonly Win32TrayIcon trayIcon;
     private readonly RecognitionHistoryStore historyStore;
     private readonly CodexProfileService codexProfiles;
@@ -87,17 +88,29 @@ public sealed partial class MainWindow : Window, IDisposable
         trayIcon = new Win32TrayIcon(DispatcherQueue, ShowCapsule, ShowSettingsWindow, OpenLogFile, ExitApplication);
         TryStartTrayIcon();
 
+        HotkeyDefinition? failedStartupHotkey = null;
         if (Environment.GetEnvironmentVariable("VOICEINPUT_DISABLE_HOTKEY") != "1")
         {
+            configuredHotkeyDefinition = configuredHotkey;
             hotkey = CreateGlobalHotkey(configuredHotkey);
             if (TryRegisterHotkey())
             {
                 activeHotkeyDefinition = configuredHotkey;
             }
+            else
+            {
+                failedStartupHotkey = configuredHotkey;
+            }
         }
 
         ApplySnapshot(controller.Snapshot);
         capsuleWindow.Show();
+        if (failedStartupHotkey is { } failedHotkey)
+        {
+            trayIcon.ShowBalloon(
+                "Codex Voice Input",
+                LocalizationService.Format("HotkeyStartupFailed", failedHotkey.Display));
+        }
         tokenCheckTimer.Interval = TimeSpan.FromMinutes(5);
         tokenCheckTimer.Tick += async (_, _) => await CheckCodexTokenAsync();
         tokenCheckTimer.Start();
@@ -573,9 +586,9 @@ public sealed partial class MainWindow : Window, IDisposable
 
         var requestedHotkey = HotkeyDefinition.Parse(updated.Hotkey);
         var hotkeyChanged = Environment.GetEnvironmentVariable("VOICEINPUT_DISABLE_HOTKEY") != "1"
-            && (activeHotkeyDefinition is null
-                || activeHotkeyDefinition.Modifiers != requestedHotkey.Modifiers
-                || activeHotkeyDefinition.VirtualKey != requestedHotkey.VirtualKey);
+            && (configuredHotkeyDefinition is null
+                || configuredHotkeyDefinition.Modifiers != requestedHotkey.Modifiers
+                || configuredHotkeyDefinition.VirtualKey != requestedHotkey.VirtualKey);
         if (hotkeyChanged)
         {
             var hotkeyError = ChangeGlobalHotkey(requestedHotkey);
@@ -714,6 +727,7 @@ public sealed partial class MainWindow : Window, IDisposable
             replacement.Register();
             hotkey = replacement;
             activeHotkeyDefinition = requestedHotkey;
+            configuredHotkeyDefinition = requestedHotkey;
             AppDiagnostics.Info($"Global hotkey changed to {requestedHotkey.Display}.");
             return null;
         }

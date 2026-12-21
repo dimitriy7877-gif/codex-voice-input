@@ -10,7 +10,7 @@
     <Authors>A3Boy and contributors</Authors>
     <RepositoryUrl>https://github.com/dimitriy7877-gif/codex-voice-input</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\codex-voice-input.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
