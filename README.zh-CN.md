@@ -216,16 +216,22 @@ Codex Voice Input 可以把完整想法直接口述成文字，再输入 ChatGPT
 
 ## 下载与安装
 
+> [!IMPORTANT]
+> 安装前请先安装 [Codex CLI](https://developers.openai.com/codex/cli)，并确认你的 ChatGPT 账号可以使用 Codex（Plus、Pro、Business、Edu 或 Enterprise）。需要 Windows 10 2004+ 或 Windows 11 x64。
+
 ### 方法一：Windows 一键安装包
 
-前往 [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest)，下载：
+前往 [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest)，或使用直接下载链接：
 
-* `CodexVoiceInput-Setup.exe`：推荐版本，双击后按安装向导完成安装。
-* `CodexVoiceInput-win-x64.zip`：便携版，解压后直接运行。
+* [CodexVoiceInput-Setup.exe](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-Setup.exe)：推荐版本，双击后按安装向导完成安装。
+* [CodexVoiceInput-win-x64.zip](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-win-x64.zip)：便携版，解压后直接运行。
+* [SHA256SUMS.txt](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/SHA256SUMS.txt)：用于校验下载文件的 SHA-256。
 
 一键安装包会创建开始菜单和桌面快捷方式。
 
 安装包和便携版均包含所需的 .NET 8 与 Windows App SDK 运行组件，不需要用户额外安装运行时。
+
+安装包目前未进行代码签名，Windows SmartScreen 可能显示“Windows protected your PC”。请选择 **More info → Run anyway**，或直接使用便携版 ZIP。
 
 ### 方法二：PowerShell 一行安装
 
@@ -246,6 +252,10 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/dimitriy7877-gif/c
 
 5. 创建桌面快捷方式。
 6. 启动 Codex Voice Input。
+
+### 方法三：从源码构建
+
+需要 Visual Studio 2022 或 Visual Studio Build Tools，并安装 .NET desktop development workload、Windows SDK 和 .NET 8 SDK。详见[从源码构建](#从源码构建)。
 
 ## 快速开始
 

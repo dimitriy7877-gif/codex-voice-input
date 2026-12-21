@@ -217,16 +217,22 @@ If you frequently switch between Chinese, English, and other languages, you do n
 > [!NOTE]
 > This repository is a localized fork of [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Prebuilt installers for this fork are available on the [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) page.
 
+> [!IMPORTANT]
+> Before installing, install [Codex CLI](https://developers.openai.com/codex/cli) and make sure your ChatGPT account can use Codex (Plus, Pro, Business, Edu, or Enterprise). Windows 10 2004+ or Windows 11 x64 is required.
+
 ### Option 1: Windows one-click installer
 
-Go to [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) and download:
+Go to [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) or use the direct download links:
 
-* `CodexVoiceInput-Setup.exe` — recommended installer. Run it and follow the setup wizard.
-* `CodexVoiceInput-win-x64.zip` — portable package. Extract and run.
+* [CodexVoiceInput-Setup.exe](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-Setup.exe) — recommended installer. Run it and follow the setup wizard.
+* [CodexVoiceInput-win-x64.zip](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-win-x64.zip) — portable package. Extract and run.
+* [SHA256SUMS.txt](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/SHA256SUMS.txt) — SHA-256 checksums for verifying the downloads.
 
 The one-click installer creates Start menu and desktop shortcuts.
 
 Both the installer and the portable package include the required .NET 8 and Windows App SDK runtime components, so no separate runtime installation is needed.
+
+The installer is not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose **More info → Run anyway**, or use the portable ZIP.
 
 ### Option 2: PowerShell one-line installer
 
@@ -247,6 +253,10 @@ The installer script will:
 
 5. Create a desktop shortcut.
 6. Launch Codex Voice Input.
+
+### Option 3: Build from source
+
+Requires Visual Studio 2022 or Visual Studio Build Tools with the .NET desktop development workload, Windows SDK, and .NET 8 SDK. See [Build from source](#build-from-source).
 
 ## Quick start
 

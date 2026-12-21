@@ -217,16 +217,22 @@ Codex Voice Input позволяет наговорить законченную
 > [!NOTE]
 > Этот репозиторий - локализованный форк [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Готовые установщики этого форка доступны на странице [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest).
 
+> [!IMPORTANT]
+> Перед установкой установите [Codex CLI](https://developers.openai.com/codex/cli) и убедитесь, что ваш аккаунт ChatGPT имеет доступ к Codex (Plus, Pro, Business, Edu или Enterprise). Требуется Windows 10 2004+ или Windows 11 x64.
+
 ### Вариант 1: установщик Windows в один клик
 
-Откройте [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) и скачайте:
+Откройте [Latest Release](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) или используйте прямые ссылки:
 
-* `CodexVoiceInput-Setup.exe` — рекомендуемый установщик. Запустите и следуйте мастеру установки.
-* `CodexVoiceInput-win-x64.zip` — портативная версия. Распакуйте и запустите.
+* [CodexVoiceInput-Setup.exe](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-Setup.exe) — рекомендуемый установщик. Запустите и следуйте мастеру установки.
+* [CodexVoiceInput-win-x64.zip](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/CodexVoiceInput-win-x64.zip) — портативная версия. Распакуйте и запустите.
+* [SHA256SUMS.txt](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest/download/SHA256SUMS.txt) — контрольные суммы SHA-256 для проверки загрузок.
 
 Установщик создаёт ярлыки в меню «Пуск» и на рабочем столе.
 
 И установщик, и портативная версия содержат необходимые компоненты .NET 8 и Windows App SDK, поэтому отдельно устанавливать среду выполнения не нужно.
+
+Установщик пока не подписан сертификатом, поэтому Windows SmartScreen может показать «Windows protected your PC». Выберите **More info → Run anyway** или используйте портативный ZIP.
 
 ### Вариант 2: установка одной строкой PowerShell
 
@@ -247,6 +253,10 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/dimitriy7877-gif/c
 
 5. Создаст ярлык на рабочем столе.
 6. Запустит Codex Voice Input.
+
+### Вариант 3: сборка из исходников
+
+Требуется Visual Studio 2022 или Visual Studio Build Tools с рабочей нагрузкой «Разработка классических приложений .NET», Windows SDK и .NET 8 SDK. См. [Сборка из исходников](#сборка-из-исходников).
 
 ## Быстрый старт
 
