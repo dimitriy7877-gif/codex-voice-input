@@ -48,7 +48,7 @@ public sealed class CodexTokenRefresher
                     {
                         ["name"] = "codex-voice-input",
                         ["title"] = "Codex Voice Input",
-                        ["version"] = "0.2.0",
+                        ["version"] = "0.2.1",
                     },
                     ["capabilities"] = new Dictionary<string, object?> { ["experimentalApi"] = true },
                 },

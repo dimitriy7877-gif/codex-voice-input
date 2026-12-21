@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 - 2026-12-21
+
+### Fixed
+
+- Disable the PowerShell progress bar while `install.ps1` downloads the release ZIP, which previously made the one-line installer appear to hang.
+
+### Changed
+
+- Print a short download message from `install.ps1` before the ZIP download starts.
+
 ## 0.2.0 - 2026-12-21
 
 ### Added
