@@ -11,8 +11,8 @@ if ($installer -match 'Select-Object\s+-First\s+1\)\s+-split\s+''\\s\+''') {
     throw "install.ps1 still appears to read the first SHA256SUMS line directly."
 }
 
-if ($releaseWorkflow -match '(?m)^\s*workflow_dispatch\s*:') {
-    throw "release.yml must not support manual workflow_dispatch releases."
+if ($releaseWorkflow -notmatch '(?m)^\s*tags\s*:') {
+    throw "release.yml must still support version tag releases."
 }
 
 Write-Host "Release contract passed."
