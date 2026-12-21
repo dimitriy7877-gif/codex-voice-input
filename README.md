@@ -151,7 +151,7 @@ If you prefer to review the result first, disable **Auto-insert after transcript
 | Global Windows voice input | Works in most common Windows text fields |
 | Automatic multilingual recognition | Recognizes Chinese, English, and many common languages |
 | Mixed-language input | Supports natural speech containing English terms, product names, and technical expressions |
-| Global hotkey | `Ctrl+Alt+Space` by default; change it in settings |
+| Global hotkey | `Ctrl+Alt+Space` by default; click the field and press a new combination in settings |
 | Auto-insert after transcription | Inserts text into the active field automatically; enabled by default |
 | Compact floating capsule | 140 px idle pill with a history button; expands while recording |
 | History popup | Lists recent transcriptions and copies an entry with one click |

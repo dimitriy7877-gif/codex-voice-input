@@ -1,7 +1,9 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using VoiceInput.App.Services;
 using VoiceInput.Codex;
@@ -117,6 +119,7 @@ public sealed partial class SettingsWindow : Window
 
         MicrophoneBox.Header = LocalizationService.Get("Microphone");
         HotkeyBox.Header = LocalizationService.Get("GlobalHotkey");
+        HotkeyCaptureHint.Text = LocalizationService.Get("HotkeyCaptureHint");
         ShowAfterInputToggle.Header = LocalizationService.Get("KeepCapsuleAfterInput");
         ShowAfterInputToggle.OffContent = LocalizationService.Get("Off");
         ShowAfterInputToggle.OnContent = LocalizationService.Get("On");
@@ -381,6 +384,94 @@ public sealed partial class SettingsWindow : Window
             appWindow.TitleBar.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 34, 48, 66);
         }
         Root.Background = background;
+    }
+
+    private const int VkShift = 0x10;
+    private const int VkControl = 0x11;
+    private const int VkMenu = 0x12;
+    private const int VkLeftWindows = 0x5B;
+    private const int VkRightWindows = 0x5C;
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
+
+    private static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+
+    private static bool IsModifierKey(uint key) => key is
+        0x10 or 0x11 or 0x12
+        or 0xA0 or 0xA1 or 0xA2 or 0xA3 or 0xA4 or 0xA5
+        or 0x5B or 0x5C;
+
+    private static string? GetHotkeyKeyName(uint virtualKey)
+    {
+        if (virtualKey is >= 0x41 and <= 0x5A)
+        {
+            return ((char)virtualKey).ToString();
+        }
+        if (virtualKey is >= 0x30 and <= 0x39)
+        {
+            return ((char)virtualKey).ToString();
+        }
+        if (virtualKey is >= 0x70 and <= 0x87)
+        {
+            return $"F{virtualKey - 0x70 + 1}";
+        }
+        return virtualKey == 0x20 ? "Space" : null;
+    }
+
+    private void HotkeyBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var key = (uint)e.Key;
+        if (key == 0x09)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (IsModifierKey(key))
+        {
+            return;
+        }
+
+        var keyName = GetHotkeyKeyName(key);
+        if (keyName is null)
+        {
+            return;
+        }
+
+        var parts = new List<string>();
+        if (IsKeyDown(VkControl))
+        {
+            parts.Add("Ctrl");
+        }
+        if (IsKeyDown(VkMenu))
+        {
+            parts.Add("Alt");
+        }
+        if (IsKeyDown(VkShift))
+        {
+            parts.Add("Shift");
+        }
+        if (IsKeyDown(VkLeftWindows) || IsKeyDown(VkRightWindows))
+        {
+            parts.Add("Win");
+        }
+        if (parts.Count == 0)
+        {
+            StatusText.Text = LocalizationService.Get("HotkeyNeedModifier");
+            return;
+        }
+
+        parts.Add(keyName);
+        var candidate = string.Join('+', parts);
+        if (!HotkeyDefinition.TryParse(candidate, out var definition, out var error))
+        {
+            StatusText.Text = error;
+            return;
+        }
+
+        HotkeyBox.Text = definition.Display;
+        StatusText.Text = string.Empty;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

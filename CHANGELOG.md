@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 - 2026-12-21
+
+### Added
+
+- Capture the global hotkey directly in Settings: click the hotkey field and press the desired key combination.
+
 ## 0.2.2 - 2026-12-21
 
 ### Fixed

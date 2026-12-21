@@ -53,10 +53,20 @@
                             Header="Microphone"
                             HorizontalAlignment="Stretch" />
 
-                        <TextBox
-                            x:Name="HotkeyBox"
-                            Header="Global hotkey"
-                            PlaceholderText="Ctrl+Alt+Space" />
+                        <StackPanel Spacing="4">
+                            <TextBox
+                                x:Name="HotkeyBox"
+                                Header="Global hotkey"
+                                PlaceholderText="Ctrl+Alt+Space"
+                                IsReadOnly="True"
+                                IsTabStop="True"
+                                PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
+                            <TextBlock
+                                x:Name="HotkeyCaptureHint"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
 
                         <ToggleSwitch
                             x:Name="ShowAfterInputToggle"
