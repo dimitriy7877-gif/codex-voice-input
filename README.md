@@ -422,6 +422,10 @@ The transcription capability inside Codex Desktop is normally tied to a specific
 
 Install Codex CLI and Codex Voice Input. Open **Settings → Codex** and press **Sign in to Codex** to create the dedicated profile. Then put the cursor in a text field, press `Ctrl+Alt+Space` to record, and press it again to finish. The text is inserted automatically by default.
 
+### What if the global hotkey is already used by another application?
+
+Codex Voice Input shows a tray notification when it cannot register the configured hotkey. Open **Settings**, click the **Global hotkey** field, press another combination (for example `Ctrl+Shift+Space`), and press **Save**.
+
 ### What languages does Codex Voice Input support?
 
 The app uses automatic language detection by default. It can handle Chinese, English, Japanese, Korean, French, German, Spanish, and many other common languages.
