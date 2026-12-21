@@ -49,7 +49,7 @@ Codex ASR · ChatGPT speech to text · Windows multilingual dictation · Voice t
 
 Codex Voice Input is a system-wide voice input, speech-to-text, and multilingual dictation tool for Windows 10 and Windows 11.
 
-It reuses the local Codex Desktop or Codex CLI login and extends the ChatGPT transcription capability used by Codex to browsers, chat applications, code editors, IDEs, documents, note-taking applications, and other common Windows text fields.
+It uses a dedicated Codex profile signed in through Codex CLI and extends the ChatGPT transcription capability used by Codex to browsers, chat applications, code editors, IDEs, documents, note-taking applications, and other common Windows text fields.
 
 You do not need to open a web page, upload recordings manually, or configure a separate OpenAI API key.
 
@@ -58,8 +58,8 @@ Put the cursor in a text field, press the global hotkey, and start speaking:
 1. Press the hotkey to start recording.
 2. Press it again to stop recording.
 3. Codex transcribes your speech automatically.
-4. Preview the transcription.
-5. Insert the text into the active window or copy it to the clipboard.
+4. By default, the recognized text is inserted into the active field automatically.
+5. Use the history button to copy a recent result, or disable auto-insert if you prefer to review the preview first.
 
 Whether you are writing code comments, describing requirements, replying to messages, capturing ideas, filling forms, or dictating long natural-language text, Codex Voice Input turns speech into editable text quickly.
 
@@ -115,15 +115,13 @@ This lets you continue your existing workflow in:
 
 For windows that reject simulated input, you can keep the result with the copy button instead.
 
-### Reuse your Codex login without a separate API key
+### Use a dedicated Codex profile without an API key
 
-Codex Voice Input reads the local file:
+Codex Voice Input keeps its own Codex profile (by default `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt`) and signs in through the Codex CLI. Your global `~/.codex` profile is not modified.
 
-```text
-%USERPROFILE%\.codex\auth.json
-```
+Open **Settings → Codex** and press **Sign in to Codex**. The app creates the profile, sets `cli_auth_credentials_store = "file"`, runs `codex login` with `CODEX_HOME` pointing to that profile, and opens the ChatGPT sign-in flow.
 
-As long as Codex Desktop or Codex CLI is signed in on this computer and the account can use the transcription capability, you can start using the app.
+API-key logins are not supported for voice input; sign in with a ChatGPT account that can use Codex.
 
 You do not need to:
 
@@ -133,19 +131,17 @@ You do not need to:
 * Deploy your own transcription server
 * Copy audio and recognition results between applications
 
-### Preview before you insert
+### Automatic insertion, with optional preview
 
-Ordinary voice input often writes mistaken text directly into the current document.
+By default, Codex Voice Input inserts recognized text into the active field as soon as transcription finishes, so you do not need to click the capsule.
 
-Codex Voice Input shows the recognition result first so you can decide what to do next:
+If you prefer to review the result first, disable **Auto-insert after transcription** in settings. In manual mode, the capsule shows the preview and lets you:
 
 * Click the result to insert the text into the focused field
 * Click the copy button to put the result on the clipboard
-* View recent recognition history
-* Cancel an unsatisfactory result
-* Record again
-
-This "recognize first, confirm later" workflow is a better fit for code, documents, email, and other situations where you do not want accidental input.
+* Expand or collapse the preview
+* Cancel an unsatisfactory result or record again
+* Open the history popup to copy a recent transcription
 
 ## Core features
 
@@ -156,13 +152,16 @@ This "recognize first, confirm later" workflow is a better fit for code, documen
 | Automatic multilingual recognition | Recognizes Chinese, English, and many common languages |
 | Mixed-language input | Supports natural speech containing English terms, product names, and technical expressions |
 | Global hotkey | `Ctrl+Alt+Space` by default; change it in settings |
-| Floating capsule UI | Always on top, freely draggable, and dockable to screen edges |
+| Auto-insert after transcription | Inserts text into the active field automatically; enabled by default |
+| Compact floating capsule | 140 px idle pill with a history button; expands while recording |
+| History popup | Lists recent transcriptions and copies an entry with one click |
+| Optional preview | Review the result before inserting when auto-insert is disabled |
 | Live volume waveform | Shows recording state based on actual microphone volume |
 | Silence feedback | Shows a silent baseline when no clear sound is detected |
-| Transcription preview | Review the result before inserting it into the active window |
 | One-click copy | Copy the recognition result to the clipboard |
 | Local recognition history | Keeps recent results for copying again |
 | Microphone selection | Choose an available recording device in settings |
+| Isolated Codex profile | Separate profile with one-click sign-in and automatic token refresh |
 | Interface language | System, English, Русский, or 中文 |
 | Dark mode | Light and dark interface themes |
 | System tray | Stay in the background and open settings quickly |
@@ -218,7 +217,7 @@ If you frequently switch between Chinese, English, and other languages, you do n
 ## Download and install
 
 > [!NOTE]
-> This repository is a localized fork of [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Prebuilt installers for this fork are available on the [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) page.
+> This repository is a fork of [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input). Beyond the multilingual interface (English, Russian, Chinese), it adds a dedicated Codex profile with in-app sign-in and automatic token refresh, automatic insertion after transcription, a compact idle capsule, and a history popup. Prebuilt installers are available on the [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) page.
 
 > [!IMPORTANT]
 > Before installing, install [Codex CLI](https://developers.openai.com/codex/cli) and make sure your ChatGPT account can use Codex (Plus, Pro, Business, Edu, or Enterprise). Windows 10 2004+ or Windows 11 x64 is required.
@@ -263,7 +262,7 @@ Requires Visual Studio 2022 or Visual Studio Build Tools with the .NET desktop d
 
 ## Quick start
 
-### Step 1: Sign in to Codex
+### Step 1: Install Codex CLI
 
 Install Codex CLI and make sure your ChatGPT account has access to Codex (Plus, Pro, Business, Edu, or Enterprise).
 
@@ -291,7 +290,7 @@ Codex Voice Input uses its own Codex profile instead of the global `~/.codex` di
 * **Sign in to Codex** creates the profile, sets `cli_auth_credentials_store = "file"` in its `config.toml`, and runs `codex login` with `CODEX_HOME` pointing to that profile.
 * API-key logins are rejected for voice input; use a ChatGPT sign-in instead.
 * When the access token approaches expiry, the app asks `codex app-server` to refresh it through the official Codex flow. If refresh fails, a tray notification asks you to sign in again.
-* A launcher named `codex-chatgpt.cmd` is generated next to the app data; it starts Codex with the same profile without changing global environment variables.
+* A launcher named `codex-chatgpt.cmd` is generated in `%LOCALAPPDATA%\CodexVoiceInput\codex-chatgpt.cmd`; it starts Codex with the same profile without changing global environment variables.
 * A custom profile folder can be selected with **Browse…**; it is stored as an absolute path.
 
 ## How Codex Voice Input works
@@ -309,8 +308,8 @@ https://chatgpt.com/backend-api/transcribe
 ```
 
 4. Let the transcription endpoint recognize the speech content and language.
-5. Show the result in the floating capsule.
-6. Insert the text into the focused Windows control using Win32 `SendInput`.
+5. Show the preview in the capsule when auto-insert is disabled.
+6. Insert the text automatically into the focused Windows control using Win32 `SendInput`, or wait for a click in manual mode.
 
 This project was inspired by the Codex ASR research in [Wangnov/codex-asr](https://github.com/Wangnov/codex-asr).
 
@@ -359,6 +358,7 @@ See [SECURITY.md](SECURITY.md) for more security boundaries.
 * The project may stop working temporarily until it is adapted to a new endpoint.
 * It is not a complete Windows TSF input method.
 * Text insertion relies on Win32 `SendInput`.
+* Voice input requires a ChatGPT sign-in in the app profile; API-key-only Codex sessions cannot be used.
 * Elevated windows, secure desktops, some terminals, and special controls may reject simulated input.
 * When a window cannot accept direct input, use the copy button to get the transcription.
 * Multilingual speech, technical terms, and product names may be affected by microphone quality, background noise, network conditions, and endpoint state.
@@ -402,6 +402,7 @@ dotnet run --project .\tests\HotkeyContract\HotkeyContract.csproj
 dotnet run --project .\tests\TextPostProcessorContract\TextPostProcessorContract.csproj
 dotnet run --project .\tests\ClipboardContract\ClipboardContract.csproj
 dotnet run --project .\tests\LocalizationContract\LocalizationContract.csproj
+dotnet run --project .\tests\CodexProfileContract\CodexProfileContract.csproj
 Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }
 ```
 
@@ -419,7 +420,7 @@ The transcription capability inside Codex Desktop is normally tied to a specific
 
 ### How do I use Codex speech-to-text on Windows?
 
-Install and sign in to Codex Desktop or Codex CLI, then start Codex Voice Input. Put the cursor in a text field, press `Ctrl+Alt+Space` to record, and press it again to finish Codex speech-to-text.
+Install Codex CLI and Codex Voice Input. Open **Settings → Codex** and press **Sign in to Codex** to create the dedicated profile. Then put the cursor in a text field, press `Ctrl+Alt+Space` to record, and press it again to finish. The text is inserted automatically by default.
 
 ### What languages does Codex Voice Input support?
 
@@ -429,11 +430,11 @@ Mixed Chinese and English speech, technical terms, product names, and code-relat
 
 ### Does Codex Voice Input require an OpenAI API key?
 
-No extra OpenAI API key is required. The project reuses the local Codex Desktop or Codex CLI login state.
+No. The app uses a dedicated Codex profile signed in through the Codex CLI with a ChatGPT account. API-key logins are not used for voice input.
 
 ### Is Codex Voice Input free?
 
-Codex Voice Input itself is released as open source under the MIT License. Using transcription requires a working local Codex login, and the account must be eligible to access that capability.
+Codex Voice Input itself is released as open source under the MIT License. Using transcription requires a ChatGPT account that can use Codex (Plus, Pro, Business, Edu, or Enterprise).
 
 ### Can I use it in WeChat, a browser, and VS Code?
 

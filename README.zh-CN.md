@@ -51,7 +51,7 @@ Codex ASR · ChatGPT speech to text · Windows multilingual dictation · Voice t
 
 Codex Voice Input 是一款面向 Windows 10 和 Windows 11 的全局语音输入、语音转文字和多语言听写工具。
 
-它复用本机已有的 Codex Desktop 或 Codex CLI 登录状态，将 Codex 使用的 ChatGPT 语音转写能力扩展到浏览器、聊天软件、代码编辑器、IDE、文档、笔记软件和其他常用 Windows 输入框。
+它使用通过 Codex CLI 登录的独立 Codex 配置，并将 Codex 使用的 ChatGPT 语音转写能力扩展到浏览器、聊天软件、代码编辑器、IDE、文档、笔记软件和其他常用 Windows 输入框。
 
 不需要先打开网页，不需要手动上传录音，也不需要额外配置 OpenAI API Key。
 
@@ -60,8 +60,8 @@ Codex Voice Input 是一款面向 Windows 10 和 Windows 11 的全局语音输�
 1. 按快捷键开始录音。
 2. 再按一次停止录音。
 3. Codex 自动完成语音识别。
-4. 预览转写结果。
-5. 一键输入当前窗口或复制到剪贴板。
+4. 默认情况下，识别结果会自动插入当前输入框。
+5. 历史记录按钮可以复制最近的结果；如果希望先检查文字，请关闭自动插入。
 
 无论你是在写代码注释、整理需求、回复消息、记录灵感、填写表单，还是输入一段较长的自然语言，Codex Voice Input 都能把语音快速变成可编辑文字。
 
@@ -117,15 +117,13 @@ Codex Voice Input 不是一个要求你反复切换窗口的音频转写网站�
 
 对于不接受模拟输入的特殊窗口，也可以使用复制按钮保留识别结果。
 
-### 复用 Codex 登录，无需额外配置 API Key
+### 使用独立 Codex 配置，无需 API Key
 
-Codex Voice Input 直接读取本机：
+Codex Voice Input 使用自己的 Codex 配置（默认 `%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt`），并通过 Codex CLI 登录。全局 `~/.codex` 配置不会被修改。
 
-```text
-%USERPROFILE%\.codex\auth.json
-```
+打开 **设置 → Codex**，点击 **“登录 Codex”**。应用会创建配置，写入 `cli_auth_credentials_store = "file"`，使用指向该配置的 `CODEX_HOME` 运行 `codex login`，并在浏览器中打开 ChatGPT 登录流程。
 
-只要当前电脑已经登录 Codex Desktop 或 Codex CLI，并且账户具备可用的转写能力，就可以开始使用。
+语音输入不支持 API Key 登录，请使用可以访问 Codex 的 ChatGPT 账号。
 
 你不需要：
 
@@ -135,19 +133,17 @@ Codex Voice Input 直接读取本机：
 * 搭建自己的转写服务器
 * 在多个软件之间复制音频和识别结果
 
-### 识别完成后先预览，再决定是否输入
+### 自动插入，也可选择先预览
 
-普通语音输入经常会把错误结果直接写进当前文档。
+默认情况下，转写完成后 Codex Voice Input 会立即把文字插入当前输入框，不需要再点击胶囊。
 
-Codex Voice Input 会先显示识别结果，让你决定下一步操作：
+如果希望先检查结果，请在设置中关闭 **“识别后自动插入”**。手动模式下，胶囊会显示预览，你可以：
 
 * 点击结果，将文字输入当前焦点
 * 点击复制按钮，把结果放入剪贴板
-* 查看最近识别历史
-* 取消不满意的识别结果
-* 重新录音
-
-这种“先识别、再确认”的流程更适合代码、文档、邮件和其他不希望误输入的场景。
+* 展开或收起预览
+* 取消不满意的结果或重新录音
+* 打开历史记录窗口，复制最近一次转写
 
 ## 核心功能
 
@@ -158,13 +154,16 @@ Codex Voice Input 会先显示识别结果，让你决定下一步操作：
 | 多语言自动识别        | 自动识别中文、英文及多种常见语言                   |
 | 混合语言输入         | 支持包含英文术语、产品名和技术表达的自然口述             |
 | 全局快捷键          | 默认 `Ctrl+Alt+Space`，可以在设置中修改       |
-| 浮动胶囊 UI        | 置顶显示、自由拖动、贴边隐藏                     |
+| 识别后自动插入        | 自动把文字插入当前输入框；默认开启                  |
+| 紧凑浮动胶囊         | 空闲时 140 px 宽，带历史记录按钮；录音时展开           |
+| 历史记录窗口         | 列出最近的转写，点击即可复制                     |
+| 可选预览           | 关闭自动插入后，可先检查结果再输入                   |
 | 实时音量波形         | 根据真实麦克风音量显示录音状态                    |
 | 静音状态反馈         | 没有检测到明显声音时显示静音基线                   |
-| 转写结果预览         | 确认结果后再输入当前窗口                       |
 | 一键复制           | 将转写结果复制到剪贴板                        |
 | 本地识别历史         | 保存最近识别结果，方便再次复制                    |
 | 麦克风选择          | 在设置中切换可用录音设备                       |
+| 独立 Codex 配置      | 独立配置，支持应用内登录和 Token 自动刷新            |
 | 界面语言           | 系统、English、Русский、中文              |
 | 深色模式           | 支持浅色和深色界面                          |
 | 系统托盘           | 可以长期驻留后台并快速打开设置                    |
@@ -219,6 +218,9 @@ Codex Voice Input 可以把完整想法直接口述成文字，再输入 ChatGPT
 
 ## 下载与安装
 
+> [!NOTE]
+> 本仓库是 [A3Boy/codex-voice-input](https://github.com/A3Boy/codex-voice-input) 的 fork。除了多语言界面（English、Русский、中文）外，还新增了带应用内登录和 Token 自动刷新的独立 Codex 配置、识别后自动插入、紧凑空闲胶囊和历史记录窗口。预构建安装包可在 [Releases](https://github.com/dimitriy7877-gif/codex-voice-input/releases/latest) 页面下载。
+
 > [!IMPORTANT]
 > 安装前请先安装 [Codex CLI](https://developers.openai.com/codex/cli)，并确认你的 ChatGPT 账号可以使用 Codex（Plus、Pro、Business、Edu 或 Enterprise）。需要 Windows 10 2004+ 或 Windows 11 x64。
 
@@ -262,7 +264,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/dimitriy7877-gif/c
 
 ## 快速开始
 
-### 第一步：登录 Codex
+### 第一步：安装 Codex CLI
 
 安装 Codex CLI，并确认你的 ChatGPT 账号可以使用 Codex（Plus、Pro、Business、Edu 或 Enterprise）。
 
@@ -290,7 +292,7 @@ Codex Voice Input 使用独立的 Codex 配置，而不是全局 `~/.codex` 目�
 * 点击 **“登录 Codex”** 会创建配置，在其 `config.toml` 中写入 `cli_auth_credentials_store = "file"`，并使用指向该配置的 `CODEX_HOME` 运行 `codex login`。
 * 语音输入不支持 API 密钥登录，请使用 ChatGPT 登录。
 * 当 access token 接近过期时，应用会通过 `codex app-server` 调用 Codex 的官方刷新流程；如果刷新失败，会在托盘显示通知，提示重新登录。
-* 应用数据旁会生成 `codex-chatgpt.cmd`，用于以同一配置启动 Codex，不会修改全局环境变量。
+* 在 `%LOCALAPPDATA%\CodexVoiceInput\codex-chatgpt.cmd` 生成 `codex-chatgpt.cmd`，用于以同一配置启动 Codex，不会修改全局环境变量。
 * 可以通过 **“浏览…”** 选择自定义配置文件夹；自定义路径会以绝对路径保存。
 
 ## Codex Voice Input 的工作原理
@@ -308,8 +310,8 @@ https://chatgpt.com/backend-api/transcribe
 ```
 
 4. 由转写端点识别语音内容和语言。
-5. 在浮动胶囊中显示识别结果。
-6. 通过 Win32 `SendInput` 将文本写入当前获得焦点的输入框。
+5. 关闭自动插入时，在胶囊中显示预览。
+6. 通过 Win32 `SendInput` 自动把文本写入当前获得焦点的输入框，或在手动模式下等待点击。
 
 本项目参考并致谢 [Wangnov/codex-asr](https://github.com/Wangnov/codex-asr) 对 Codex 转写流程的研究。
 
@@ -362,6 +364,7 @@ Codex Voice Input 不运营任何中转服务器，也不会把录音、Codex �
 * 遇到无法直接输入的窗口时，可以使用复制按钮获取识别结果。
 * 多语言混说、专业术语和产品名称的效果可能受到麦克风、环境噪声、网络和转写端点状态影响。
 * 当前仅支持 Windows x64。
+* 语音输入需要在应用配置中使用 ChatGPT 登录；仅使用 API Key 的 Codex 会话无法使用。
 
 ## 本地数据位置
 
@@ -400,6 +403,8 @@ Codex 配置：%LOCALAPPDATA%\CodexVoiceInput\profiles\chatgpt
 dotnet run --project .\tests\HotkeyContract\HotkeyContract.csproj
 dotnet run --project .\tests\TextPostProcessorContract\TextPostProcessorContract.csproj
 dotnet run --project .\tests\ClipboardContract\ClipboardContract.csproj
+dotnet run --project .\tests\LocalizationContract\LocalizationContract.csproj
+dotnet run --project .\tests\CodexProfileContract\CodexProfileContract.csproj
 Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }
 ```
 
@@ -417,7 +422,7 @@ Codex Desktop 本身的语音转写能力通常存在于特定应用流程中。
 
 ### Windows 怎么使用 Codex 语音转文字？
 
-安装并登录 Codex Desktop 或 Codex CLI，然后启动 Codex Voice Input。将光标放入输入框，按 `Ctrl+Alt+Space` 开始录音，再按一次完成 Codex 语音转文字。
+安装 Codex CLI 和 Codex Voice Input。打开 **设置 → Codex**，点击 **“登录 Codex”** 创建独立配置。然后将光标放入输入框，按 `Ctrl+Alt+Space` 开始录音，再按一次完成录音。默认情况下文字会自动插入。
 
 ### Codex Voice Input 支持哪些语言？
 
@@ -427,15 +432,13 @@ Codex Desktop 本身的语音转写能力通常存在于特定应用流程中。
 
 ### 使用 Codex Voice Input 需要 OpenAI API Key 吗？
 
-不需要额外配置 OpenAI API Key。
-
-项目复用本机现有的 Codex Desktop 或 Codex CLI 登录状态。
+不需要。应用使用通过 Codex CLI 以 ChatGPT 账号登录的独立 Codex 配置；语音输入不使用 API Key 登录。
 
 ### Codex Voice Input 是免费的吗？
 
 Codex Voice Input 本身采用 MIT License 开源发布。
 
-但是使用转写功能需要本机存在可用的 Codex 登录状态，并且当前账户具备访问相关能力的资格。
+使用转写功能需要可以访问 Codex 的 ChatGPT 账号（Plus、Pro、Business、Edu 或 Enterprise）。
 
 ### 可以在微信、浏览器和 VS Code 中使用吗？
 
