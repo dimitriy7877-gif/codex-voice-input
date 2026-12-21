@@ -73,6 +73,7 @@ public sealed partial class MainWindow : Window, IDisposable
         activeAudioDeviceNumber = config.AudioDeviceNumber;
         controller = new CapsuleController(CreateRecognitionEngine(config));
         controller.SnapshotChanged += (_, snapshot) => DispatcherQueue.TryEnqueue(() => ApplySnapshot(snapshot));
+        controller.Diagnostic += message => AppDiagnostics.Info(message);
         recordingTimer.Interval = TimeSpan.FromMilliseconds(250);
         recordingTimer.Tick += (_, _) => UpdateRecordingTimer();
         capsuleWindow = new LayeredCapsuleWindow(
@@ -435,7 +436,33 @@ public sealed partial class MainWindow : Window, IDisposable
         activeProfilePath = profilePath;
         var authFile = codexProfiles.GetAuthFilePath(profilePath);
         AppDiagnostics.Info($"Recognition engine=Codex Desktop ASR (.NET) profile={profilePath} auth={authFile}");
-        return new CodexAsrRecognitionEngine(authFile);
+        return new CodexAsrRecognitionEngine(
+            authFile,
+            refreshAuth: cancellationToken => RefreshProfileTokenAsync(profilePath, cancellationToken),
+            loginInProgress: () => codexProfiles.IsLoginInProgress(profilePath));
+    }
+
+    private async Task<bool> RefreshProfileTokenAsync(string profilePath, CancellationToken cancellationToken)
+    {
+        await tokenRefreshGate.WaitAsync(cancellationToken);
+        try
+        {
+            var result = await codexProfiles.RefreshTokenAsync(profilePath, cancellationToken);
+            var after = codexProfiles.ReadAuth(profilePath);
+            if (result.Success && after.IsChatGpt && !after.IsExpired(DateTimeOffset.UtcNow))
+            {
+                AppDiagnostics.Info("Codex token refreshed after HTTP 401.");
+                settingsWindow?.RefreshCodexStatus();
+                return true;
+            }
+
+            AppDiagnostics.Info($"Codex token refresh after HTTP 401 did not restore a valid login: {result.ErrorMessage ?? after.Status.ToString()}");
+            return false;
+        }
+        finally
+        {
+            tokenRefreshGate.Release();
+        }
     }
 
     private GlobalHotkey CreateGlobalHotkey(HotkeyDefinition definition)

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using VoiceInput.Localization;
 using VoiceInput.Core.Recognition;
 using VoiceInput.Core.Text;
@@ -7,6 +9,8 @@ namespace VoiceInput.Core.Capsule;
 
 public sealed class CapsuleController
 {
+    private static readonly Regex ProxyCredentialsPattern = new(@"://[^/\s@]+@", RegexOptions.Compiled);
+
     private readonly CancellationTokenSource lifetime = new();
     private readonly object cancellationGate = new();
     private CancellationTokenSource? activeTranscription;
@@ -19,6 +23,8 @@ public sealed class CapsuleController
     }
 
     public event EventHandler<CapsuleSnapshot>? SnapshotChanged;
+
+    public event Action<string>? Diagnostic;
 
     public CapsuleSnapshot Snapshot => snapshot;
 
@@ -60,6 +66,7 @@ public sealed class CapsuleController
         }
         catch (Exception error)
         {
+            Diagnostic?.Invoke(DescribeError(error));
             Publish(new CapsuleSnapshot(CapsuleState.Error, ToDisplayError(error)));
         }
         finally
@@ -116,21 +123,93 @@ public sealed class CapsuleController
 
     private static string ToDisplayError(Exception error)
     {
+        if (error is RecognitionException recognition)
+        {
+            return recognition.Kind switch
+            {
+                RecognitionErrorKind.LoginExpired => LocalizationService.Get("RecognitionLoginExpired"),
+                RecognitionErrorKind.AccessDenied => LocalizationService.Get(
+                    recognition.IsRegionRestricted ? "RecognitionRegionBlocked" : "RecognitionAccessDenied"),
+                RecognitionErrorKind.RateLimited => LocalizationService.Get("RecognitionRateLimited"),
+                RecognitionErrorKind.HttpError when recognition.StatusCode is { } status =>
+                    LocalizationService.Format("RecognitionHttpFailed", (int)status),
+                RecognitionErrorKind.Network => LocalizationService.Get("RecognitionNetworkFailed"),
+                RecognitionErrorKind.AuthFileMissing => LocalizationService.Get("RecognitionAuthFileNotFound"),
+                RecognitionErrorKind.AuthFileInvalid => LocalizationService.Get("RecognitionAuthFileInvalid"),
+                RecognitionErrorKind.NoAccessToken => LocalizationService.Get("RecognitionNoAccessToken"),
+                RecognitionErrorKind.LoginInProgress => LocalizationService.Get("RecognitionLoginInProgress"),
+                RecognitionErrorKind.InvalidResponse => LocalizationService.Format(
+                    "RecognitionInvalidJson", Clip(recognition.ResponseBody ?? string.Empty, 200)),
+                RecognitionErrorKind.NoSpeech => LocalizationService.Get("RecognitionNoText"),
+                RecognitionErrorKind.AudioMissing => LocalizationService.Get("RecognitionAudioNotFound"),
+                RecognitionErrorKind.AudioEmpty => LocalizationService.Get("RecognitionAudioEmpty"),
+                _ => LocalizationService.Get("RecognitionFailed"),
+            };
+        }
+
         var message = error.Message
             .Replace("\r", " ")
             .Replace("\n", " ")
             .Trim();
-        if (message.Contains("transcribe request failed", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("backend-api/transcribe", StringComparison.OrdinalIgnoreCase))
-        {
-            return LocalizationService.Get("RecognitionLoginExpired");
-        }
-
         if (string.IsNullOrWhiteSpace(message))
         {
             return LocalizationService.Get("RecognitionFailed");
         }
 
         return message.Length > 80 ? message[..80] + "..." : message;
+    }
+
+    private static string DescribeError(Exception error)
+    {
+        var builder = new StringBuilder("Recognition failed:");
+        var first = true;
+        for (Exception? current = error; current is not null; current = current.InnerException)
+        {
+            if (!first)
+            {
+                builder.Append(" <- ");
+            }
+
+            builder.Append(current.GetType().Name).Append(": ").Append(Sanitize(current.Message));
+            first = false;
+        }
+
+        if (error is RecognitionException recognition)
+        {
+            builder.Append($" [kind={recognition.Kind}");
+            if (recognition.StatusCode is { } status)
+            {
+                builder.Append($", status={(int)status}");
+            }
+            if (!string.IsNullOrWhiteSpace(recognition.RequestHost))
+            {
+                builder.Append($", host={recognition.RequestHost}");
+            }
+            if (!string.IsNullOrWhiteSpace(recognition.ProxySource))
+            {
+                builder.Append($", proxy={recognition.ProxySource}");
+            }
+            if (!string.IsNullOrWhiteSpace(recognition.Detail)
+                && !string.Equals(recognition.Detail, error.Message, StringComparison.Ordinal))
+            {
+                builder.Append($", detail={Clip(recognition.Detail, 300)}");
+            }
+            if (!string.IsNullOrWhiteSpace(recognition.ResponseBody))
+            {
+                builder.Append($", body={Clip(recognition.ResponseBody, 300)}");
+            }
+            builder.Append(']');
+        }
+
+        return builder.ToString();
+    }
+
+    private static string Sanitize(string value) =>
+        ProxyCredentialsPattern.Replace(Clip(value, 400), "://***@");
+
+    private static string Clip(string value, int maxLength)
+    {
+        value = value.Replace("\r", " ").Replace("\n", " ").Trim();
+        return value.Length > maxLength ? value[..maxLength] + "..." : value;
     }
 }

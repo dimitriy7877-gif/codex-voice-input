@@ -215,6 +215,12 @@ public sealed partial class SettingsWindow : Window
     private void UpdateCodexStatus()
     {
         var profilePath = codexProfiles.ResolveProfilePath(CodexProfileBox.Text);
+        if (codexProfiles.IsLoginInProgress(profilePath))
+        {
+            CodexStatusText.Text = LocalizationService.Get("CodexStatusWaiting");
+            return;
+        }
+
         var info = codexProfiles.ReadAuth(profilePath);
         var now = DateTimeOffset.UtcNow;
         CodexStatusText.Text = info.Status switch

@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
-using VoiceInput.Localization;
 
 namespace VoiceInput.Core.Recognition;
 
@@ -16,13 +15,21 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
 
     private readonly string authFile;
     private readonly Uri endpoint;
+    private readonly Func<CancellationToken, Task<bool>>? refreshAuth;
+    private readonly Func<bool>? loginInProgress;
 
-    public CodexAsrRecognitionEngine(string? authFile = null, string endpoint = DefaultEndpoint)
+    public CodexAsrRecognitionEngine(
+        string? authFile = null,
+        string endpoint = DefaultEndpoint,
+        Func<CancellationToken, Task<bool>>? refreshAuth = null,
+        Func<bool>? loginInProgress = null)
     {
         this.authFile = string.IsNullOrWhiteSpace(authFile)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex", "auth.json")
             : authFile;
         this.endpoint = new Uri(endpoint, UriKind.Absolute);
+        this.refreshAuth = refreshAuth;
+        this.loginInProgress = loginInProgress;
     }
 
     public string DisplayName => "Codex Desktop ASR";
@@ -34,78 +41,201 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
     {
         ValidateAudio(audioPath);
         var auth = LoadAuth(authFile);
+        using var client = CreateHttpClient(out var proxySource);
 
-        using var client = CreateHttpClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        request.Headers.TryAddWithoutValidation("originator", "Codex Desktop");
-        request.Headers.UserAgent.ParseAdd(
-            $"Codex Desktop/{DetectCodexDesktopVersion() ?? DefaultDesktopVersion} (Windows; x64)");
-        if (!string.IsNullOrWhiteSpace(auth.AccountId))
+        var response = await SendAsync(client, audioPath, options, auth, proxySource, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.Unauthorized && refreshAuth is not null)
         {
-            request.Headers.TryAddWithoutValidation("ChatGPT-Account-Id", auth.AccountId);
+            var refreshed = await TryRefreshAsync(cancellationToken).ConfigureAwait(false);
+            if (refreshed)
+            {
+                auth = LoadAuth(authFile);
+                response = await SendAsync(client, audioPath, options, auth, proxySource, cancellationToken).ConfigureAwait(false);
+            }
         }
 
-        await using var audio = File.OpenRead(audioPath);
-        using var multipart = new MultipartFormDataContent();
-        using var audioContent = new StreamContent(audio);
-        audioContent.Headers.ContentType = new MediaTypeHeaderValue(InferContentType(audioPath));
-        multipart.Add(audioContent, "file", SanitizeFilename(Path.GetFileName(audioPath)));
-        if (HasExplicitLanguage(options.Language))
+        if (!IsSuccessStatusCode(response.StatusCode))
         {
-            multipart.Add(new StringContent(options.Language!, Encoding.UTF8), "language");
-        }
-        request.Content = multipart;
-
-        using var response = await client.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new InvalidOperationException(CreateHttpErrorMessage(response.StatusCode));
+            throw CreateHttpException(response, proxySource);
         }
 
         CodexAsrJson? parsed;
         try
         {
-            parsed = JsonSerializer.Deserialize<CodexAsrJson>(body);
+            parsed = JsonSerializer.Deserialize<CodexAsrJson>(response.Body);
         }
         catch (JsonException error)
         {
-            throw new InvalidOperationException(
-                LocalizationService.Format("RecognitionInvalidJson", Clip(body)), error);
+            throw new RecognitionException(
+                RecognitionErrorKind.InvalidResponse,
+                "Codex transcription returned invalid JSON.",
+                responseBody: Clip(response.Body),
+                requestHost: endpoint.Host,
+                proxySource: proxySource,
+                innerException: error);
         }
 
         var text = parsed?.Text?.Trim();
         if (string.IsNullOrWhiteSpace(text))
         {
-            throw new InvalidOperationException(LocalizationService.Get("RecognitionNoText"));
+            throw new RecognitionException(
+                RecognitionErrorKind.NoSpeech,
+                "No speech was recognized.",
+                requestHost: endpoint.Host,
+                proxySource: proxySource);
         }
 
         return new RecognitionResult(text);
     }
 
-    private static string CreateHttpErrorMessage(HttpStatusCode statusCode)
+    private async Task<bool> TryRefreshAsync(CancellationToken cancellationToken)
     {
-        return statusCode switch
+        try
         {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => LocalizationService.Get("RecognitionLoginExpired"),
-            HttpStatusCode.TooManyRequests => LocalizationService.Get("RecognitionRateLimited"),
-            _ => LocalizationService.Format("RecognitionHttpFailed", (int)statusCode),
-        };
+            return await refreshAuth!(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
-    private static HttpClient CreateHttpClient()
+    private async Task<HttpCallResult> SendAsync(
+        HttpClient client,
+        string audioPath,
+        RecognitionOptions options,
+        CodexAuth auth,
+        string proxySource,
+        CancellationToken cancellationToken)
     {
-        var configuredProxy = FirstNonEmpty(
-            Environment.GetEnvironmentVariable("CODEX_ASR_PROXY"),
-            Environment.GetEnvironmentVariable("HTTPS_PROXY"),
-            Environment.GetEnvironmentVariable("https_proxy"));
-        IWebProxy proxy = configuredProxy is null
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
+            request.Headers.TryAddWithoutValidation("originator", "Codex Desktop");
+            request.Headers.UserAgent.ParseAdd(
+                $"Codex Desktop/{DetectCodexDesktopVersion() ?? DefaultDesktopVersion} (Windows; x64)");
+            if (!string.IsNullOrWhiteSpace(auth.AccountId))
+            {
+                request.Headers.TryAddWithoutValidation("ChatGPT-Account-Id", auth.AccountId);
+            }
+
+            await using var audio = File.OpenRead(audioPath);
+            using var multipart = new MultipartFormDataContent();
+            using var audioContent = new StreamContent(audio);
+            audioContent.Headers.ContentType = new MediaTypeHeaderValue(InferContentType(audioPath));
+            multipart.Add(audioContent, "file", SanitizeFilename(Path.GetFileName(audioPath)));
+            if (HasExplicitLanguage(options.Language))
+            {
+                multipart.Add(new StringContent(options.Language!, Encoding.UTF8), "language");
+            }
+            request.Content = multipart;
+
+            using var response = await client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return new HttpCallResult(response.StatusCode, response.ReasonPhrase, body);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.Network,
+                "The request to Codex timed out.",
+                requestHost: endpoint.Host,
+                proxySource: proxySource);
+        }
+        catch (HttpRequestException error)
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.Network,
+                error.Message,
+                requestHost: endpoint.Host,
+                proxySource: proxySource,
+                innerException: error);
+        }
+    }
+
+    private RecognitionException CreateHttpException(HttpCallResult response, string proxySource)
+    {
+        var statusCode = response.StatusCode;
+        var detail = $"HTTP {(int)statusCode} {response.ReasonPhrase}".Trim();
+        var body = Clip(response.Body);
+
+        if (statusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            var kind = statusCode == HttpStatusCode.Unauthorized
+                ? RecognitionErrorKind.LoginExpired
+                : RecognitionErrorKind.AccessDenied;
+            return new RecognitionException(
+                kind,
+                detail,
+                statusCode,
+                body,
+                endpoint.Host,
+                proxySource);
+        }
+
+        if (statusCode == HttpStatusCode.TooManyRequests)
+        {
+            return new RecognitionException(
+                RecognitionErrorKind.RateLimited,
+                detail,
+                statusCode,
+                body,
+                endpoint.Host,
+                proxySource);
+        }
+
+        return new RecognitionException(
+            RecognitionErrorKind.HttpError,
+            detail,
+            statusCode,
+            body,
+            endpoint.Host,
+            proxySource);
+    }
+
+    private static bool IsSuccessStatusCode(HttpStatusCode statusCode) =>
+        (int)statusCode is >= 200 and <= 299;
+
+    private static HttpClient CreateHttpClient(out string proxySource)
+    {
+        var dedicatedProxy = Environment.GetEnvironmentVariable("CODEX_ASR_PROXY");
+        var upperProxy = Environment.GetEnvironmentVariable("HTTPS_PROXY");
+        var lowerProxy = Environment.GetEnvironmentVariable("https_proxy");
+
+        string? proxyValue;
+        if (!string.IsNullOrWhiteSpace(dedicatedProxy))
+        {
+            proxyValue = dedicatedProxy;
+            proxySource = "CODEX_ASR_PROXY";
+        }
+        else if (!string.IsNullOrWhiteSpace(upperProxy))
+        {
+            proxyValue = upperProxy;
+            proxySource = "HTTPS_PROXY";
+        }
+        else if (!string.IsNullOrWhiteSpace(lowerProxy))
+        {
+            proxyValue = lowerProxy;
+            proxySource = "https_proxy";
+        }
+        else
+        {
+            proxyValue = null;
+            proxySource = "system";
+        }
+
+        proxyValue = proxyValue?.Trim();
+        IWebProxy proxy = proxyValue is null
             ? WebRequest.GetSystemWebProxy()
-            : new WebProxy(configuredProxy);
+            : new WebProxy(proxyValue);
         var handler = new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
@@ -118,27 +248,69 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
         };
     }
 
-    private static CodexAuth LoadAuth(string path)
+    private CodexAuth LoadAuth(string path)
     {
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException(LocalizationService.Get("RecognitionAuthFileNotFound"), path);
+            if (loginInProgress?.Invoke() == true)
+            {
+                throw new RecognitionException(
+                    RecognitionErrorKind.LoginInProgress,
+                    "Codex sign-in is in progress.",
+                    requestHost: endpoint.Host);
+            }
+
+            throw new RecognitionException(
+                RecognitionErrorKind.AuthFileMissing,
+                "Codex login file not found.",
+                requestHost: endpoint.Host);
         }
 
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
-        if (!document.RootElement.TryGetProperty("tokens", out var tokens)
-            || !tokens.TryGetProperty("access_token", out var accessTokenValue)
-            || string.IsNullOrWhiteSpace(accessTokenValue.GetString()))
+        JsonDocument document;
+        try
         {
-            throw new InvalidOperationException(LocalizationService.Get("RecognitionNoAccessToken"));
+            document = JsonDocument.Parse(File.ReadAllText(path));
+        }
+        catch (JsonException error)
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.AuthFileInvalid,
+                error.Message,
+                requestHost: endpoint.Host,
+                innerException: error);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.AuthFileInvalid,
+                error.Message,
+                requestHost: endpoint.Host,
+                innerException: error);
         }
 
-        var accessToken = accessTokenValue.GetString()!;
-        var accountId = tokens.TryGetProperty("account_id", out var accountIdValue)
-            ? accountIdValue.GetString()
-            : null;
-        accountId ??= AccountIdFromJwt(accessToken);
-        return new CodexAuth(accessToken, accountId);
+        using (document)
+        {
+            var root = document.RootElement;
+            if (!root.TryGetProperty("tokens", out var tokens)
+                || tokens.ValueKind != JsonValueKind.Object
+                || !tokens.TryGetProperty("access_token", out var accessTokenValue)
+                || accessTokenValue.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(accessTokenValue.GetString()))
+            {
+                throw new RecognitionException(
+                    RecognitionErrorKind.NoAccessToken,
+                    "The Codex login file has no ChatGPT access token.",
+                    requestHost: endpoint.Host);
+            }
+
+            var accessToken = accessTokenValue.GetString()!;
+            var accountId = tokens.TryGetProperty("account_id", out var accountIdValue)
+                && accountIdValue.ValueKind == JsonValueKind.String
+                    ? accountIdValue.GetString()
+                    : null;
+            accountId ??= AccountIdFromJwt(accessToken);
+            return new CodexAuth(accessToken, accountId);
+        }
     }
 
     private static string? AccountIdFromJwt(string accessToken)
@@ -188,10 +360,23 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
         return null;
     }
 
-    private static void ValidateAudio(string path)
+    private void ValidateAudio(string path)
     {
-        if (!File.Exists(path)) throw new FileNotFoundException(LocalizationService.Get("RecognitionAudioNotFound"), path);
-        if (new FileInfo(path).Length <= 44) throw new InvalidOperationException(LocalizationService.Get("RecognitionAudioEmpty"));
+        if (!File.Exists(path))
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.AudioMissing,
+                "Recording file not found.",
+                requestHost: endpoint.Host);
+        }
+
+        if (new FileInfo(path).Length <= 44)
+        {
+            throw new RecognitionException(
+                RecognitionErrorKind.AudioEmpty,
+                "Recording is empty.",
+                requestHost: endpoint.Host);
+        }
     }
 
     private static string InferContentType(string path) =>
@@ -208,9 +393,6 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
 
     private static string SanitizeFilename(string filename) => filename.Replace("\"", string.Empty);
 
-    private static string? FirstNonEmpty(params string?[] values) =>
-        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim();
-
     private static bool HasExplicitLanguage(string? language) =>
         !string.IsNullOrWhiteSpace(language)
         && !language.Equals("auto", StringComparison.OrdinalIgnoreCase);
@@ -222,6 +404,8 @@ public sealed class CodexAsrRecognitionEngine : IRecognitionEngine
     }
 
     private sealed record CodexAuth(string AccessToken, string? AccountId);
+
+    private sealed record HttpCallResult(HttpStatusCode StatusCode, string? ReasonPhrase, string Body);
 
     private sealed class CodexAsrJson
     {

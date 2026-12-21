@@ -32,6 +32,9 @@ jobs:
       - name: Test Codex profile helpers
         shell: pwsh
         run: dotnet run --project .\tests\CodexProfileContract\CodexProfileContract.csproj
+      - name: Test recognition error handling
+        shell: pwsh
+        run: dotnet run --project .\tests\RecognitionContract\RecognitionContract.csproj
       - name: Run source contracts
         shell: pwsh
         run: Get-ChildItem .\scripts\test-*-contract.ps1 | ForEach-Object { & $_.FullName }
