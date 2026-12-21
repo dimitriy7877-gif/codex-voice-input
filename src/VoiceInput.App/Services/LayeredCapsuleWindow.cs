@@ -11,6 +11,7 @@ namespace VoiceInput.App.Services;
 public sealed class LayeredCapsuleWindow : IDisposable
 {
     private const int DefaultCapsuleWidth = 240;
+    private const int CompactCapsuleWidth = 140;
     private const int BaseHeight = 72;
     private const int CapsuleX = 20;
     private const int CapsuleY = 14;
@@ -41,6 +42,7 @@ public sealed class LayeredCapsuleWindow : IDisposable
     private readonly Action settingsAction;
     private readonly Action closeAction;
     private readonly Action<string> copyAction;
+    private readonly Action historyAction;
     private readonly WndProcDelegate wndProc;
     private nint hwnd;
     private CapsuleSnapshot snapshot = new(CapsuleState.Idle, LocalizationService.Get("CapsuleIdle"));
@@ -57,20 +59,26 @@ public sealed class LayeredCapsuleWindow : IDisposable
     private DockSide dockSide;
     private int previewPanelHeight;
     private float dpiScale = 1f;
-    private int capsuleWidth = DefaultCapsuleWidth;
-    private int logicalWidth = DefaultCapsuleWidth + CapsuleX * 2;
-    private int windowWidth = DefaultCapsuleWidth + CapsuleX * 2;
+    private int capsuleWidth = CompactCapsuleWidth;
+    private int logicalWidth = CompactCapsuleWidth + CapsuleX * 2;
+    private int windowWidth = CompactCapsuleWidth + CapsuleX * 2;
     private int logicalHeight = BaseHeight;
     private int windowHeight = BaseHeight;
     private PointNative dragStartCursor;
     private PointNative dragStartWindow;
 
-    public LayeredCapsuleWindow(Action mainAction, Action settingsAction, Action closeAction, Action<string> copyAction)
+    public LayeredCapsuleWindow(
+        Action mainAction,
+        Action settingsAction,
+        Action closeAction,
+        Action<string> copyAction,
+        Action historyAction)
     {
         this.mainAction = mainAction;
         this.settingsAction = settingsAction;
         this.closeAction = closeAction;
         this.copyAction = copyAction;
+        this.historyAction = historyAction;
         wndProc = WndProc;
         Create();
     }
@@ -94,6 +102,10 @@ public sealed class LayeredCapsuleWindow : IDisposable
         if (next.State != CapsuleState.Recording)
         {
             audioLevel = 0;
+        }
+        if (dockSide == DockSide.None && capsuleWidth != GetCapsuleWidth(next.State))
+        {
+            ResizeCapsuleWidth(GetCapsuleWidth(next.State));
         }
         var shouldExpandPreview = dockSide == DockSide.None
             && next.State == CapsuleState.Ready
@@ -282,6 +294,26 @@ public sealed class LayeredCapsuleWindow : IDisposable
                     }
                     return 0;
                 }
+                if (snapshot.State is CapsuleState.Idle or CapsuleState.Sleeping)
+                {
+                    if (x >= capsuleWidth - 28)
+                    {
+                        closeAction();
+                    }
+                    else if (x >= capsuleWidth - 56)
+                    {
+                        settingsAction();
+                    }
+                    else if (x >= capsuleWidth - 84)
+                    {
+                        historyAction();
+                    }
+                    else
+                    {
+                        mainAction();
+                    }
+                    return 0;
+                }
                 if (x >= capsuleWidth - 34)
                 {
                     closeAction();
@@ -446,13 +478,22 @@ public sealed class LayeredCapsuleWindow : IDisposable
         }
 
         DrawMicButton(graphics);
-        DrawTextOrWave(graphics);
-        if (snapshot.State == CapsuleState.Ready)
+        if (snapshot.State is CapsuleState.Idle or CapsuleState.Sleeping)
         {
-            DrawChevron(graphics, CapsuleX + 154, CapsuleY + 22, previewExpanded, darkMode);
+            DrawHistoryIcon(graphics, CapsuleX + capsuleWidth - 70, CapsuleY + 22, darkMode);
+            DrawSettingsIcon(graphics, CapsuleX + capsuleWidth - 42, CapsuleY + 22, darkMode);
+            DrawCloseIcon(graphics, CapsuleX + capsuleWidth - 14, CapsuleY + 22, darkMode);
         }
-        DrawSettingsIcon(graphics, CapsuleX + 190, CapsuleY + 22, darkMode);
-        DrawCloseIcon(graphics, CapsuleX + 222, CapsuleY + 22, darkMode);
+        else
+        {
+            DrawTextOrWave(graphics);
+            if (snapshot.State == CapsuleState.Ready)
+            {
+                DrawChevron(graphics, CapsuleX + 154, CapsuleY + 22, previewExpanded, darkMode);
+            }
+            DrawSettingsIcon(graphics, CapsuleX + 190, CapsuleY + 22, darkMode);
+            DrawCloseIcon(graphics, CapsuleX + 222, CapsuleY + 22, darkMode);
+        }
         if (previewExpanded)
         {
             DrawPreviewPanel(graphics);
@@ -818,7 +859,8 @@ public sealed class LayeredCapsuleWindow : IDisposable
         GetWindowRect(hwnd, out var current);
         var centerY = current.Top + (current.Bottom - current.Top) / 2;
         dockSide = DockSide.None;
-        logicalWidth = DefaultCapsuleWidth + CapsuleX * 2;
+        capsuleWidth = GetCapsuleWidth(snapshot.State);
+        logicalWidth = capsuleWidth + CapsuleX * 2;
         previewExpanded = snapshot.State == CapsuleState.Ready && !string.IsNullOrWhiteSpace(snapshot.PreviewText);
         previewPanelHeight = previewExpanded ? CalculatePreviewPanelHeight() : 0;
         logicalHeight = previewExpanded
@@ -846,6 +888,26 @@ public sealed class LayeredCapsuleWindow : IDisposable
     {
         windowWidth = Scale(logicalWidth);
         windowHeight = Scale(logicalHeight);
+    }
+
+    private static int GetCapsuleWidth(CapsuleState state) =>
+        state is CapsuleState.Idle or CapsuleState.Sleeping ? CompactCapsuleWidth : DefaultCapsuleWidth;
+
+    private void ResizeCapsuleWidth(int newWidth)
+    {
+        var previousWindowWidth = windowWidth;
+        capsuleWidth = newWidth;
+        logicalWidth = capsuleWidth + CapsuleX * 2;
+        if (hwnd == 0)
+        {
+            UpdatePhysicalSize();
+            return;
+        }
+
+        var current = GetWindowPosition();
+        UpdatePhysicalSize();
+        var x = current.X + previousWindowWidth - windowWidth;
+        SetWindowPos(hwnd, 0, x, current.Y, windowWidth, windowHeight, SwpNoZOrder | SwpNoActivate);
     }
 
     private void TogglePreview()
@@ -909,7 +971,7 @@ public sealed class LayeredCapsuleWindow : IDisposable
         }
 
         using var textBrush = new SolidBrush(darkMode ? Color.FromArgb(224, 235, 249) : Color.FromArgb(47, 62, 81));
-        using var textFont = new Font("Microsoft YaHei UI", 7.2f, FontStyle.Regular);
+        using var textFont = new Font("Segoe UI Variable Text", 7.2f, FontStyle.Regular);
         using var format = new StringFormat
         {
             Trimming = StringTrimming.EllipsisCharacter,
@@ -976,6 +1038,15 @@ public sealed class LayeredCapsuleWindow : IDisposable
         DrawKnob(graphics, knobFill, knobPen, cx - 2, cy - 5.5f);
         DrawKnob(graphics, knobFill, knobPen, cx + 3.5f, cy);
         DrawKnob(graphics, knobFill, knobPen, cx - 3.5f, cy + 5.5f);
+    }
+
+    private static void DrawHistoryIcon(Graphics graphics, int cx, int cy, bool darkMode)
+    {
+        var iconColor = darkMode ? Color.FromArgb(224, 234, 247) : Color.FromArgb(31, 45, 61);
+        using var pen = new Pen(iconColor, 1.15f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        graphics.DrawEllipse(pen, cx - 6.5f, cy - 6.5f, 13, 13);
+        graphics.DrawLine(pen, cx, cy - 4, cx, cy);
+        graphics.DrawLine(pen, cx, cy, cx + 4, cy + 2.5f);
     }
 
     private static void DrawCloseIcon(Graphics graphics, int cx, int cy, bool darkMode)

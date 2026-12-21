@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window, IDisposable
     private readonly DispatcherTimer tokenCheckTimer = new();
     private readonly SemaphoreSlim tokenRefreshGate = new(1, 1);
     private SettingsWindow? settingsWindow;
+    private HistoryWindow? historyWindow;
     private CapsuleSnapshot currentSnapshot;
     private string activeLanguageSetting = LocalizationService.SystemSetting;
     private string activeProfilePath = string.Empty;
@@ -77,7 +78,8 @@ public sealed partial class MainWindow : Window, IDisposable
             () => DispatcherQueue.TryEnqueue(() => _ = ToggleAsync()),
             () => DispatcherQueue.TryEnqueue(ShowSettingsWindow),
             () => DispatcherQueue.TryEnqueue(() => _ = CancelOrHideAsync()),
-            text => DispatcherQueue.TryEnqueue(() => CopyRecognitionText(text)));
+            text => DispatcherQueue.TryEnqueue(() => CopyRecognitionText(text)),
+            () => DispatcherQueue.TryEnqueue(ShowHistoryWindow));
         capsuleWindow.SetDarkMode(config.DarkMode);
         loadingAnimationTimer.Interval = TimeSpan.FromMilliseconds(50);
         loadingAnimationTimer.Tick += (_, _) => capsuleWindow.AdvanceLoadingAnimation();
@@ -468,6 +470,7 @@ public sealed partial class MainWindow : Window, IDisposable
         loadingAnimationTimer.Stop();
         recorder.AudioLevelChanged -= OnAudioLevelChanged;
         settingsWindow?.Close();
+        historyWindow?.Close();
         trayIcon.Dispose();
         capsuleWindow.Dispose();
         recorder.Dispose();
@@ -516,6 +519,28 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             settingsWindow = null;
             AppDiagnostics.Error("Settings window failed to open", error);
+        }
+    }
+
+    private void ShowHistoryWindow()
+    {
+        if (historyWindow is not null)
+        {
+            historyWindow.Activate();
+            return;
+        }
+
+        try
+        {
+            historyWindow = new HistoryWindow(historyStore, config.DarkMode);
+            historyWindow.Closed += (_, _) => historyWindow = null;
+            historyWindow.Activate();
+            AppDiagnostics.Info("History window opened.");
+        }
+        catch (Exception error)
+        {
+            historyWindow = null;
+            AppDiagnostics.Error("History window failed to open", error);
         }
     }
 

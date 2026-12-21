@@ -11,6 +11,7 @@
 - Refresh expired ChatGPT tokens through `codex app-server` and show a tray notification when refresh fails.
 - Add Codex profile contract tests.
 - Add automatic insertion after transcription, enabled by default, with a setting to switch back to manual preview insertion.
+- Make the idle capsule compact, remove the idle hint text, and add a history popup with one-click copying.
 
 ### Changed
 

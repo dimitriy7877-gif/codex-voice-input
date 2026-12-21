@@ -45,6 +45,12 @@ if ($window -notmatch "Audio input device changed to" -or $window -notmatch "act
 if ($capsule -notmatch "DefaultCapsuleWidth = 240" -or $capsule -notmatch "DrawPreviewPanel" -or $capsule -notmatch "DrawChevron") {
     $failures.Add("capsule must preserve the 240px reference layout and expose full recognized text through the ready-state preview")
 }
+if ($capsule -notmatch "CompactCapsuleWidth = 140" -or $capsule -notmatch "DrawHistoryIcon" -or $capsule -notmatch "historyAction") {
+    $failures.Add("capsule must support a compact idle layout with a history action")
+}
+if (-not (Test-Path (Join-Path $root "src\VoiceInput.App\HistoryWindow.xaml"))) {
+    $failures.Add("history popup window must exist")
+}
 
 if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Output "FAIL: $_" }
