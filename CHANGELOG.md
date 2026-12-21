@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.4 - 2026-12-21
+
+### Fixed
+
+- Recover recording without restarting when a recording start fails (for example, if the temporary folder was removed): the recorder recreates its folder, rolls back partial state, and reports localized errors.
+- Store temporary recordings under `%LOCALAPPDATA%\CodexVoiceInput\tmp` instead of the system temp folder.
+- Stop showing a misleading "Codex login has expired" message for HTTP 403 or proxy/network failures; show distinct messages for region/proxy blocks, access errors, network failures, and missing or damaged `auth.json`.
+- Preserve the working Codex `auth.json` when signing in again is cancelled or fails: `codex login` now runs in a temporary profile, and the new `auth.json` is installed atomically only after a successful sign-in.
+- Show a sign-in progress message instead of "Codex login file not found" while a sign-in is pending.
+
+### Added
+
+- Retry transcription once after refreshing an expired token on HTTP 401.
+- Log structured recognition errors with category, HTTP status, host, proxy source, and exception chain while masking proxy credentials.
+- Add recognition error contract tests and Codex staged sign-in tests.
+
 ## 0.2.3 - 2026-12-21
 
 ### Added
