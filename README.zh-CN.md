@@ -266,7 +266,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/A3Boy/codex-voice-
 3. 直接说出要输入的内容。
 4. 再按一次 `Ctrl+Alt+Space` 停止录音。
 5. 等待 Codex 完成语音转文字。
-6. 点击识别结果输入当前窗口，或点击复制按钮。
+6. 启用 **“识别后自动插入”**（默认）时，文字会自动插入当前输入框；关闭时，点击识别结果或复制按钮。
 
 ## Codex 配置与登录
 

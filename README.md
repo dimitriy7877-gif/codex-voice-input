@@ -267,7 +267,7 @@ Open **Settings → Codex**, keep the default profile folder (or choose another 
 3. Say what you want to enter.
 4. Press `Ctrl+Alt+Space` again to stop recording.
 5. Wait for Codex to transcribe your speech.
-6. Click the result to insert it into the active window, or click the copy button.
+6. When **Auto-insert after transcription** is enabled (the default), the text is inserted into the active field automatically. If it is disabled, click the result or the copy button.
 
 ## Codex profile and sign-in
 

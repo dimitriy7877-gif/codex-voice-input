@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window, IDisposable
     private string? lastExpiredNotificationKey;
     private string readyText = string.Empty;
     private bool busy;
+    private bool injectionInProgress;
     private bool cancelRequested;
     private bool cancelInProgress;
     private DateTimeOffset recordingStartedAt;
@@ -126,12 +127,14 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         var previousSnapshot = currentSnapshot;
         currentSnapshot = snapshot;
+        var isNewReady = snapshot.State == CapsuleState.Ready
+            && snapshot.PreviewText is { Length: > 0 }
+            && (previousSnapshot.State != CapsuleState.Ready
+                || !string.Equals(previousSnapshot.PreviewText, snapshot.PreviewText, StringComparison.Ordinal));
         if (snapshot.PreviewText is { Length: > 0 })
         {
             readyText = snapshot.PreviewText;
-            if (snapshot.State == CapsuleState.Ready
-                && (previousSnapshot.State != CapsuleState.Ready
-                    || !string.Equals(previousSnapshot.PreviewText, snapshot.PreviewText, StringComparison.Ordinal)))
+            if (isNewReady)
             {
                 historyStore.Add(snapshot.PreviewText);
             }
@@ -197,6 +200,11 @@ public sealed partial class MainWindow : Window, IDisposable
                 MainIcon.Glyph = "\uE720";
                 MainIcon.Foreground = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x16, 0x22, 0x30));
                 break;
+        }
+
+        if (isNewReady && config.AutoInsertAfterTranscription)
+        {
+            _ = AutoInsertReadyTextAsync();
         }
     }
 
@@ -352,15 +360,21 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private async Task InjectReadyTextAsync()
     {
+        if (injectionInProgress)
+        {
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(readyText))
         {
             controller.Reset();
             return;
         }
 
-        await Task.Delay(60);
+        injectionInProgress = true;
         try
         {
+            await Task.Delay(60);
             AppDiagnostics.Info($"Injecting text length={readyText.Length}.");
             Win32TextInjector.TypeText(readyText);
             AppDiagnostics.Info("Text injected.");
@@ -379,6 +393,24 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             capsuleWindow.Show();
             throw;
+        }
+        finally
+        {
+            injectionInProgress = false;
+        }
+    }
+
+    private async Task AutoInsertReadyTextAsync()
+    {
+        try
+        {
+            await InjectReadyTextAsync();
+        }
+        catch (Exception error)
+        {
+            AppDiagnostics.Error("Auto insert failed", error);
+            capsuleWindow.Show();
+            ApplySnapshot(new CapsuleSnapshot(CapsuleState.Error, error.Message));
         }
     }
 

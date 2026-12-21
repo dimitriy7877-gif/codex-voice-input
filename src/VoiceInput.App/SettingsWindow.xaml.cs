@@ -120,6 +120,9 @@ public sealed partial class SettingsWindow : Window
         ShowAfterInputToggle.Header = LocalizationService.Get("KeepCapsuleAfterInput");
         ShowAfterInputToggle.OffContent = LocalizationService.Get("Off");
         ShowAfterInputToggle.OnContent = LocalizationService.Get("On");
+        AutoInsertToggle.Header = LocalizationService.Get("AutoInsertAfterTranscription");
+        AutoInsertToggle.OffContent = LocalizationService.Get("Off");
+        AutoInsertToggle.OnContent = LocalizationService.Get("On");
         ClearHistoryButton.Content = LocalizationService.Get("ClearHistory");
         EmptyHistoryText.Text = LocalizationService.Get("NoHistory");
         CancelButton.Content = LocalizationService.Get("Cancel");
@@ -153,6 +156,7 @@ public sealed partial class SettingsWindow : Window
                 : 0;
         HotkeyBox.Text = config.Hotkey;
         ShowAfterInputToggle.IsOn = config.ShowAfterInput;
+        AutoInsertToggle.IsOn = config.AutoInsertAfterTranscription;
         LanguageBox.SelectedIndex = IndexForSetting(config.Language);
         CodexProfileBox.Text = config.ProfilePath;
     }
@@ -169,9 +173,12 @@ public sealed partial class SettingsWindow : Window
         var previousAudioDevice = config.AudioDeviceNumber;
         var previousLanguage = config.Language;
         var previousProfilePath = config.ProfilePath;
+        var previousShowAfterInput = config.ShowAfterInput;
+        var previousAutoInsert = config.AutoInsertAfterTranscription;
         config.AudioDeviceNumber = Math.Max(0, MicrophoneBox.SelectedIndex);
         config.Hotkey = hotkeyDefinition.Display;
         config.ShowAfterInput = ShowAfterInputToggle.IsOn;
+        config.AutoInsertAfterTranscription = AutoInsertToggle.IsOn;
         config.Language = SettingForIndex(LanguageBox.SelectedIndex);
         var resolvedProfile = codexProfiles.ResolveProfilePath(CodexProfileBox.Text);
         config.ProfilePath = codexProfiles.ToStoredPath(resolvedProfile);
@@ -182,10 +189,14 @@ public sealed partial class SettingsWindow : Window
             config.AudioDeviceNumber = previousAudioDevice;
             config.Language = previousLanguage;
             config.ProfilePath = previousProfilePath;
+            config.ShowAfterInput = previousShowAfterInput;
+            config.AutoInsertAfterTranscription = previousAutoInsert;
             HotkeyBox.Text = previousHotkey;
             MicrophoneBox.SelectedIndex = previousAudioDevice;
             LanguageBox.SelectedIndex = IndexForSetting(previousLanguage);
             CodexProfileBox.Text = previousProfilePath;
+            ShowAfterInputToggle.IsOn = previousShowAfterInput;
+            AutoInsertToggle.IsOn = previousAutoInsert;
             StatusText.Text = applyError;
             return;
         }

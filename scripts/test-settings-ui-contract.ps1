@@ -24,6 +24,9 @@ if ($settingsXaml -notmatch "LanguageBox") {
 if ($settingsXaml -notmatch "CodexTab" -or $settingsXaml -notmatch "CodexProfileBox") {
     $failures.Add("settings UI must expose a Codex profile selector")
 }
+if ($settingsXaml -notmatch "AutoInsertToggle") {
+    $failures.Add("settings UI must expose an auto-insert toggle")
+}
 if ($settingsXaml -match "ServiceBox|OpenAI") {
     $failures.Add("settings UI must not expose alternate transcription providers")
 }

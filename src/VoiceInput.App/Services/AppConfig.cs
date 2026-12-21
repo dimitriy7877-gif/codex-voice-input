@@ -10,6 +10,7 @@ public sealed class AppConfig
     public string? AuthFile { get; set; }
     public int AudioDeviceNumber { get; set; } = 0;
     public bool ShowAfterInput { get; set; } = true;
+    public bool AutoInsertAfterTranscription { get; set; } = true;
     public bool DarkMode { get; set; }
     public string Language { get; set; } = LocalizationService.SystemSetting;
     public string ProfilePath { get; set; } = CodexProfilePaths.DefaultRelativeProfilePath;

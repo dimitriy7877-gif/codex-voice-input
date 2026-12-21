@@ -64,6 +64,12 @@
                             OffContent="Off"
                             OnContent="On" />
 
+                        <ToggleSwitch
+                            x:Name="AutoInsertToggle"
+                            Header="Auto-insert after transcription"
+                            OffContent="Off"
+                            OnContent="On" />
+
                         <TextBlock
                             x:Name="StatusText"
                             MinHeight="20"

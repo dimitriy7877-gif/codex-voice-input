@@ -10,6 +10,7 @@
 - Add an isolated Codex profile with a Settings → Codex tab, one-click `codex login`, profile path selection, and a `codex-chatgpt.cmd` launcher.
 - Refresh expired ChatGPT tokens through `codex app-server` and show a tray notification when refresh fails.
 - Add Codex profile contract tests.
+- Add automatic insertion after transcription, enabled by default, with a setting to switch back to manual preview insertion.
 
 ### Changed
 
